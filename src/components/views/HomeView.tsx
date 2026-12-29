@@ -7,13 +7,21 @@ import {
   type ArticleCategory,
   type PageRoute,
 } from '../../data/editorialContent';
-import { useLiveBlogFeed } from '../../hooks/useLiveBlogFeed';
+import {
+  REGION_LABELS,
+  type LiveBlogFeedState,
+  type MetaBreakdownPost,
+  type StatsRegion,
+} from '../../hooks/useLiveBlogFeed';
 import type { LiveValorantData } from '../../hooks/useLiveValorantData';
 import { MediaFrame } from '../MediaFrame';
+import { MetaBreakdownModal } from '../MetaBreakdownModal';
+import { ReportReaderModal, type ReadableReport } from '../ReportReaderModal';
 
 interface HomeViewProps {
   onNavigate: (route: PageRoute) => void;
   liveData: LiveValorantData;
+  feed: LiveBlogFeedState;
 }
 
 type CategoryFilter = 'All' | ArticleCategory;
@@ -28,6 +36,8 @@ interface CoverageCardItem {
   footerMeta: string;
   externalUrl?: string;
   targetRoute?: PageRoute;
+  summaryPoints?: string[];
+  metaBreakdown?: MetaBreakdownPost;
 }
 
 const FILTER_OPTIONS: CategoryFilter[] = [
@@ -38,9 +48,12 @@ const FILTER_OPTIONS: CategoryFilter[] = [
   'Patch Notes',
 ];
 
-export function HomeView({ onNavigate, liveData }: HomeViewProps) {
+const REGIONS: StatsRegion[] = ['ap', 'eu'];
+
+export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
   const [filter, setFilter] = useState<CategoryFilter>('All');
-  const feed = useLiveBlogFeed(liveData.patchLabel);
+  const [activeReport, setActiveReport] = useState<ReadableReport | null>(null);
+  const [activeBreakdown, setActiveBreakdown] = useState<MetaBreakdownPost | null>(null);
 
   const leadArticle = ARTICLES[0];
 
@@ -64,7 +77,8 @@ export function HomeView({ onNavigate, liveData }: HomeViewProps) {
       deck: post.deck,
       authorName: PUBLISHER_NAME,
       footerMeta: `${post.sampleSize} player records`,
-      targetRoute: 'authors',
+      summaryPoints: post.summaryPoints,
+      metaBreakdown: post,
     }));
 
     const editorialCards: CoverageCardItem[] = ARTICLES.slice(1).map((article) => ({
@@ -108,9 +122,9 @@ export function HomeView({ onNavigate, liveData }: HomeViewProps) {
         : editorialCards.filter((item) => item.category === 'VCT News');
     }
     if (filter === 'Meta Breakdown') {
-      return metaCards.length > 0
-        ? metaCards
-        : editorialCards.filter((item) => item.category === 'Meta Breakdown');
+      if (metaCards.length > 0) return metaCards;
+      if (feed.metaLoading) return [];
+      return editorialCards.filter((item) => item.category === 'Meta Breakdown');
     }
     if (filter === 'Ranked & MMR') {
       return rankedCards;
@@ -125,7 +139,36 @@ export function HomeView({ onNavigate, liveData }: HomeViewProps) {
       ...patchCards.slice(0, 1),
     ];
     return allCoverage.length > 0 ? allCoverage : editorialCards;
-  }, [feed.metaPosts, feed.newsItems, feed.patchNoteItems, feed.rankedItems, filter]);
+  }, [feed.metaLoading, feed.metaPosts, feed.newsItems, feed.patchNoteItems, feed.rankedItems, filter]);
+
+  const openCardItem = (article: CoverageCardItem) => {
+    if (article.metaBreakdown) {
+      setActiveBreakdown(article.metaBreakdown);
+      return;
+    }
+    if (article.externalUrl) {
+      setActiveReport({
+        category: article.category,
+        title: article.title,
+        description: article.deck,
+        date: article.metaLabel,
+        authorName: article.authorName,
+        footerNote: article.footerMeta,
+        internalRoute: 'authors',
+        ctaLabel: 'View Analysts & Live Meta',
+      });
+      return;
+    }
+    onNavigate(article.targetRoute ?? 'authors');
+  };
+
+  const showMetaLoadingState =
+    feed.metaLoading && filter === 'Meta Breakdown' && feed.metaPosts.length === 0;
+  const showMetaErrorState =
+    Boolean(feed.metaError) && filter === 'Meta Breakdown' && feed.metaPosts.length === 0;
+
+  const syncedTimestamp =
+    filter === 'Meta Breakdown' ? feed.metaLastFetchedAt : feed.lastFetchedAt;
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
@@ -199,8 +242,8 @@ export function HomeView({ onNavigate, liveData }: HomeViewProps) {
             <div>
               <h2 className="text-2xl font-bold text-[#ECE8E1]">Latest Coverage</h2>
               <p className="mt-1 font-mono-data text-[11px] text-[#8B97A4]">
-                Auto-refreshes every 2 minutes
-                {feed.lastFetchedAt ? ` · Updated ${feed.lastFetchedAt}` : ''}
+                Auto-refreshes every 2 minutes · Region {REGION_LABELS[feed.region]}
+                {syncedTimestamp ? ` · Synced ${syncedTimestamp}` : ''}
               </p>
             </div>
             <div
@@ -229,57 +272,128 @@ export function HomeView({ onNavigate, liveData }: HomeViewProps) {
             </div>
           </div>
 
+          {/* Synchronized Region Switcher for Meta Breakdown */}
+          {(filter === 'Meta Breakdown' || filter === 'All') && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#2B3A4A] pb-3">
+              <p className="font-mono-data text-[11px] text-[#8B97A4]">
+                Meta Breakdown region synced with sidebar &amp; Analysts page
+                {feed.totalPlayerRecords > 0
+                  ? ` · ${feed.totalPlayerRecords} player records (30 days)`
+                  : ''}
+              </p>
+              <div
+                role="group"
+                aria-label="Select competitive region for meta breakdown"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {REGIONS.map((reg) => {
+                  const active = feed.region === reg;
+                  return (
+                    <button
+                      key={reg}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => feed.setRegion(reg)}
+                      className={`cursor-pointer border px-2.5 py-1 font-mono-data text-[11px] transition-colors whitespace-nowrap ${
+                        active
+                          ? 'border-[#F5D061] bg-[#F5D061] font-semibold text-[#0F1923]'
+                          : 'border-[#2B3A4A] bg-[#1A2633] text-[#8B97A4] hover:border-[#8B97A4] hover:text-[#ECE8E1]'
+                      }`}
+                    >
+                      {REGION_LABELS[reg]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Chamfered Article Grid */}
-          <div className="mt-6 grid gap-5 sm:grid-cols-2">
-            {liveCoverageItems.map((article) => (
-              <article key={article.id} className="chamfer-shell flex">
-                <div className="chamfer-inner flex flex-1 flex-col justify-between gap-4 p-6">
-                  <div>
-                    <p className="font-mono-data text-xs text-[#8B97A4]">
-                      <span
-                        className={
-                          article.category === 'VCT News' ? 'text-[#FF4655]' : 'text-[#F5D061]'
-                        }
-                      >
-                        {article.category}
-                      </span>
-                      <span className="mx-2" aria-hidden="true">·</span>
-                      <span>{article.metaLabel}</span>
-                    </p>
-                    <h3 className="mt-2.5 text-xl font-bold leading-snug text-[#ECE8E1]">
-                      {article.externalUrl ? (
-                        <a
-                          href={article.externalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-left transition-colors hover:text-[#F5D061]"
+          {showMetaLoadingState ? (
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              {[0, 1, 2].map((skeleton) => (
+                <div key={skeleton} className="chamfer-shell h-60 animate-pulse">
+                  <div className="chamfer-inner flex h-full flex-col justify-between p-6">
+                    <div className="space-y-3">
+                      <div className="h-3 w-32 bg-[#2B3A4A]" />
+                      <div className="h-5 w-full bg-[#2B3A4A]" />
+                      <div className="h-4 w-4/5 bg-[#2B3A4A]" />
+                    </div>
+                    <div className="h-3 w-28 bg-[#2B3A4A]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : showMetaErrorState ? (
+            <div className="mt-6 border border-[#2B3A4A] bg-[#1A2633] p-6 font-mono-data text-xs text-[#F5D061]">
+              {feed.metaError}
+            </div>
+          ) : (
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              {liveCoverageItems.map((article) => (
+                <article
+                  key={article.id}
+                  className={article.metaBreakdown ? 'chamfer-shell-gold flex' : 'chamfer-shell flex'}
+                >
+                  <div className="chamfer-inner flex flex-1 flex-col justify-between gap-4 p-6">
+                    <div>
+                      <p className="font-mono-data text-xs text-[#8B97A4]">
+                        <span
+                          className={
+                            article.category === 'VCT News' ? 'text-[#FF4655]' : 'text-[#F5D061]'
+                          }
                         >
-                          {article.title}
-                        </a>
-                      ) : (
+                          {article.category}
+                        </span>
+                        <span className="mx-2" aria-hidden="true">·</span>
+                        <span>{article.metaLabel}</span>
+                      </p>
+                      <h3 className="mt-2.5 text-xl font-bold leading-snug text-[#ECE8E1]">
                         <button
                           type="button"
-                          onClick={() => onNavigate(article.targetRoute ?? 'authors')}
+                          onClick={() => openCardItem(article)}
                           className="cursor-pointer text-left transition-colors hover:text-[#F5D061]"
                         >
                           {article.title}
                         </button>
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#8B97A4]">
+                        {article.deck}
+                      </p>
+                      {article.summaryPoints && article.summaryPoints.length > 0 && (
+                        <ul className="mt-3.5 space-y-1 border-t border-[#2B3A4A] pt-3 font-mono-data text-xs text-[#ECE8E1]">
+                          {article.summaryPoints.slice(0, 3).map((point) => (
+                            <li key={point} className="truncate">
+                              <span className="mr-2 text-[#F5D061]" aria-hidden="true">
+                                ▸
+                              </span>
+                              {point}
+                            </li>
+                          ))}
+                        </ul>
                       )}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#8B97A4]">
-                      {article.deck}
-                    </p>
-                  </div>
+                    </div>
 
-                  <p className="border-t border-[#2B3A4A] pt-3.5 font-mono-data text-xs text-[#8B97A4]">
-                    By <span className="text-[#F5D061]">{article.authorName}</span>
-                    <span className="mx-2" aria-hidden="true">·</span>
-                    <span>{article.footerMeta}</span>
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
+                    <div className="flex items-center justify-between gap-2 border-t border-[#2B3A4A] pt-3.5 font-mono-data text-xs text-[#8B97A4]">
+                      <span>
+                        By <span className="text-[#F5D061]">{article.authorName}</span>
+                        <span className="mx-2" aria-hidden="true">·</span>
+                        <span>{article.footerMeta}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openCardItem(article)}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
+                      >
+                        {article.metaBreakdown ? 'Read Breakdown' : 'Read More'}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Sidebar: Live VCT Match Schedule & Agent Usage by Role */}
@@ -339,7 +453,9 @@ export function HomeView({ onNavigate, liveData }: HomeViewProps) {
                 Agent Usage by Role
               </h2>
               <p className="mt-1 font-mono-data text-xs text-[#8B97A4]">
-                {liveData.agentSourceText}
+                {feed.metaError
+                  ? 'Live player statistics unavailable'
+                  : `Live player statistics (${REGION_LABELS[feed.region]}, last 30 days)`}
               </p>
 
               <table className="mt-4 w-full border-collapse text-left text-xs tabular-nums">
@@ -350,27 +466,27 @@ export function HomeView({ onNavigate, liveData }: HomeViewProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#2B3A4A]">
-                  {liveData.agentLoading ? (
+                  {feed.metaLoading ? (
                     <tr>
                       <td colSpan={2} className="py-3 font-mono-data text-[#F5D061]">
                         Loading live agent data…
                       </td>
                     </tr>
-                  ) : liveData.agentRows.length > 0 ? (
-                    liveData.agentRows.map((row) => (
+                  ) : feed.topByRole.length > 0 && feed.totalPlayerRecords > 0 ? (
+                    feed.topByRole.map((row) => (
                       <tr key={row.role}>
                         <td className="py-3 pr-3 font-mono-data text-[#ECE8E1]">
                           {row.agentName} · <span className="text-[#8B97A4]">{row.role}</span>
                         </td>
                         <td className="py-3 text-right font-mono-data text-[#F5D061]">
-                          {row.playerShare}
+                          {row.sharePercent.toFixed(1)}%
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
                       <td colSpan={2} className="py-3 font-mono-data text-[#F5D061]">
-                        {liveData.agentMessage}
+                        {feed.metaError ?? 'No live agent statistics are currently available.'}
                       </td>
                     </tr>
                   )}
@@ -380,6 +496,22 @@ export function HomeView({ onNavigate, liveData }: HomeViewProps) {
           </section>
         </aside>
       </div>
+
+      <MetaBreakdownModal
+        breakdown={activeBreakdown}
+        totalPlayerRecords={feed.totalPlayerRecords}
+        topByRole={feed.topByRole}
+        topAgentsOverall={feed.topAgentsOverall}
+        topPlayers={feed.topPlayers}
+        onClose={() => setActiveBreakdown(null)}
+      />
+
+      <ReportReaderModal
+        report={activeReport}
+        patchLabel={liveData.patchLabel}
+        onClose={() => setActiveReport(null)}
+        onNavigate={onNavigate}
+      />
     </div>
   );
 }

@@ -70,7 +70,7 @@ export function useLiveValorantData(): LiveValorantData {
     scheduleMessage: null,
     scheduleMatches: [],
     agentLoading: true,
-    agentSourceText: 'Loading live NA player statistics…',
+    agentSourceText: 'Loading live Asia Pacific - Mumbai player statistics…',
     agentMessage: null,
     agentRows: [],
   });
@@ -88,8 +88,9 @@ export function useLiveValorantData(): LiveValorantData {
       inFlight = true;
       lastStartedAt = now;
 
-      let patchLabel = 'PATCH 13.11';
-      let branchLabel = 'Unavailable';
+      try {
+        let patchLabel = 'PATCH 13.11';
+        let branchLabel = 'Unavailable';
 
       try {
         const verRes = await fetch(`${VALORANT_API_BASE}/v1/version`, { cache: 'no-store' });
@@ -144,7 +145,7 @@ export function useLiveValorantData(): LiveValorantData {
         })(),
         (async () => {
           try {
-            const res = await fetch(`${ESPORTS_API_BASE}/v2/stats?region=na&timespan=30`, {
+            const res = await fetch(`${ESPORTS_API_BASE}/v2/stats?region=ap&timespan=30`, {
               cache: 'no-store',
             });
             if (!res.ok) throw new Error('Stats request failed');
@@ -202,7 +203,7 @@ export function useLiveValorantData(): LiveValorantData {
             agentLoading: false,
             agentSourceText: statsFailed
               ? 'Live player statistics unavailable'
-              : 'Live player statistics (NA, last 30 days)',
+              : 'Live player statistics (Asia Pacific - Mumbai, last 30 days)',
             agentMessage: statsFailed
               ? 'Unable to load live agent statistics.'
               : 'No live agent statistics are currently available.',
@@ -213,7 +214,9 @@ export function useLiveValorantData(): LiveValorantData {
       }
 
       try {
-        const agentsRes = await fetch(`${VALORANT_API_BASE}/v1/agents?isPlayableCharacter=true`);
+        const agentsRes = await fetch(`${VALORANT_API_BASE}/v1/agents?isPlayableCharacter=true`, {
+          cache: 'no-store',
+        });
         if (!agentsRes.ok) throw new Error('Agents request failed');
         const agentsJson = await agentsRes.json();
         const agentsData: RawAgentEntry[] = Array.isArray(agentsJson?.data)
@@ -255,7 +258,7 @@ export function useLiveValorantData(): LiveValorantData {
             setData((prev) => ({
               ...prev,
               agentLoading: false,
-              agentSourceText: 'Live player statistics (NA, last 30 days)',
+              agentSourceText: 'Live player statistics (Asia Pacific - Mumbai, last 30 days)',
               agentMessage: 'No agent records are available in the live stats feed.',
               agentRows: [],
             }));
@@ -284,7 +287,7 @@ export function useLiveValorantData(): LiveValorantData {
           setData((prev) => ({
             ...prev,
             agentLoading: false,
-            agentSourceText: 'Live player statistics (NA, last 30 days)',
+            agentSourceText: 'Live player statistics (Asia Pacific - Mumbai, last 30 days)',
             agentMessage: null,
             agentRows,
           }));
@@ -298,6 +301,7 @@ export function useLiveValorantData(): LiveValorantData {
             agentMessage: 'Unable to load live agent statistics.',
           }));
         }
+      }
       } finally {
         inFlight = false;
       }

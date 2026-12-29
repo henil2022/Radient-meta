@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ARTICLES, PUBLISHER_NAME } from '../data/editorialContent';
 
-export type StatsRegion = 'na' | 'eu' | 'ap';
+export type StatsRegion = 'ap' | 'eu';
 
 export interface LiveNewsArticle {
   id: string;
@@ -66,6 +66,7 @@ export interface LiveBlogFeedState {
   topPlayers: TopPlayerStat[];
   metaPosts: MetaBreakdownPost[];
   lastFetchedAt: string | null;
+  metaLastFetchedAt: string | null;
 }
 
 interface RawNewsItem {
@@ -109,9 +110,8 @@ const TARGET_ROLES: AgentUsageStat['role'][] = [
 ];
 
 export const REGION_LABELS: Record<StatsRegion, string> = {
-  na: 'NA',
-  eu: 'EMEA',
-  ap: 'APAC',
+  ap: 'Asia Pacific - Mumbai',
+  eu: 'Europe - London',
 };
 
 function normalizeAgentKey(value: string): string {
@@ -123,7 +123,7 @@ function isTargetRole(role: string): role is AgentUsageStat['role'] {
 }
 
 export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
-  const [region, setRegion] = useState<StatsRegion>('na');
+  const [region, setRegion] = useState<StatsRegion>('ap');
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
   const [newsItems, setNewsItems] = useState<LiveNewsArticle[]>([]);
@@ -137,6 +137,7 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
   const [topAgentsOverall, setTopAgentsOverall] = useState<AgentUsageStat[]>([]);
   const [topPlayers, setTopPlayers] = useState<TopPlayerStat[]>([]);
   const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
+  const [metaLastFetchedAt, setMetaLastFetchedAt] = useState<string | null>(null);
 
   // Fetch live VCT news on mount and refresh silently every 2 minutes
   useEffect(() => {
@@ -406,7 +407,9 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         setTopAgentsOverall(allStats.slice(0, 8));
         setTopPlayers(players);
         setMetaError(null);
-        setLastFetchedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        const syncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setMetaLastFetchedAt(syncedAt);
+        setLastFetchedAt(syncedAt);
       } catch {
         if (!active) return;
         if (!isBackgroundRefresh) {
@@ -451,7 +454,7 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
   }, [region]);
 
   const regionLabel = REGION_LABELS[region];
-  const resolvedPatch = patchLabel.startsWith('PATCH') ? patchLabel : 'LIVE PATCH';
+  const resolvedPatch = /^PATCH\s+\d/i.test(patchLabel) ? patchLabel : 'LIVE PATCH';
 
   const metaPosts: MetaBreakdownPost[] =
     topByRole.length === 0 || totalPlayerRecords === 0
@@ -580,5 +583,6 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
     topPlayers,
     metaPosts,
     lastFetchedAt,
+    metaLastFetchedAt,
   };
 }

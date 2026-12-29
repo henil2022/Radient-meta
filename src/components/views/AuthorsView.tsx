@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { AUTHORS, type PageRoute } from '../../data/editorialContent';
+import type { LiveBlogFeedState } from '../../hooks/useLiveBlogFeed';
 import { LiveFeedSection } from '../LiveFeedSection';
 import { MediaFrame } from '../MediaFrame';
 
 interface AuthorsViewProps {
   onNavigate: (route: PageRoute) => void;
   patchLabel: string;
+  feed: LiveBlogFeedState;
 }
 
 type RoleFilter = 'All' | 'Lead Analyst' | 'Systems Editor';
 const ROLE_FILTERS: RoleFilter[] = ['All', 'Lead Analyst', 'Systems Editor'];
 
-export function AuthorsView({ onNavigate, patchLabel }: AuthorsViewProps) {
+export function AuthorsView({ onNavigate, patchLabel, feed }: AuthorsViewProps) {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('All');
 
   const visibleAuthors =
@@ -134,7 +136,7 @@ export function AuthorsView({ onNavigate, patchLabel }: AuthorsViewProps) {
       </div>
 
       {/* Live API VCT News & Meta Breakdowns attributed to Henilparikh */}
-      <LiveFeedSection patchLabel={patchLabel} onNavigate={onNavigate} />
+      <LiveFeedSection patchLabel={patchLabel} feed={feed} onNavigate={onNavigate} />
     </div>
   );
 }

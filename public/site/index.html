@@ -209,7 +209,7 @@
               Agent Usage by Role
             </h2>
             <p class="meta-row" style="margin-bottom: 0.9rem;">
-              <span id="agent-pick-rate-source">Loading live NA player statistics…</span>
+              <span id="agent-pick-rate-source">Loading live Asia Pacific - Mumbai player statistics…</span>
             </p>
             <div class="table-wrap">
               <table class="stats-table">
@@ -347,7 +347,7 @@
       }
 
       try {
-        const statsRes = await fetch(`${apiBase}/v2/stats?region=na&timespan=30`);
+        const statsRes = await fetch(`${apiBase}/v2/stats?region=ap&timespan=30`);
         if (!statsRes.ok) {
           throw new Error(`Agent stats request failed with status ${statsRes.status}`);
         }
@@ -419,7 +419,7 @@
           if (sourceElement) {
             sourceElement.textContent = statsRequestFailed
               ? "Live player statistics unavailable"
-              : "Live player statistics (NA, last 30 days)";
+              : "Live player statistics (Asia Pacific - Mumbai, last 30 days)";
           }
           showStatsMessage(statsRequestFailed
             ? "Unable to load live agent statistics."
@@ -479,7 +479,7 @@
           });
           tableBody.replaceChildren(...rows);
           if (sourceElement) {
-            sourceElement.textContent = "Live player statistics (NA, last 30 days)";
+            sourceElement.textContent = "Live player statistics (Asia Pacific - Mumbai, last 30 days)";
           }
         } else {
           showStatsMessage("No agent records are available in the live stats feed.");

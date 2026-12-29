@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ExternalLink, Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Search } from 'lucide-react';
 import { PUBLISHER_NAME, type PageRoute } from '../data/editorialContent';
 import {
   REGION_LABELS,
-  useLiveBlogFeed,
+  type LiveBlogFeedState,
   type MetaBreakdownPost,
   type StatsRegion,
 } from '../hooks/useLiveBlogFeed';
+import { MetaBreakdownModal } from './MetaBreakdownModal';
+import { ReportReaderModal, type ReadableReport } from './ReportReaderModal';
 
 interface LiveFeedSectionProps {
   patchLabel: string;
+  feed: LiveBlogFeedState;
   onNavigate?: (route: PageRoute) => void;
 }
 
@@ -22,26 +25,15 @@ const FILTER_OPTIONS: FeedFilter[] = [
   'Ranked & MMR',
   'Patch Notes',
 ];
-const REGIONS: StatsRegion[] = ['na', 'eu', 'ap'];
+const REGIONS: StatsRegion[] = ['ap', 'eu'];
 
-export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps) {
+export function LiveFeedSection({ patchLabel, feed, onNavigate }: LiveFeedSectionProps) {
   const [filter, setFilter] = useState<FeedFilter>('All');
   const [query, setQuery] = useState('');
   const [activeBreakdown, setActiveBreakdown] = useState<MetaBreakdownPost | null>(null);
+  const [activeReport, setActiveReport] = useState<ReadableReport | null>(null);
 
-  const feed = useLiveBlogFeed(patchLabel);
   const normalizedQuery = query.trim().toLowerCase();
-
-  useEffect(() => {
-    if (!activeBreakdown) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setActiveBreakdown(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeBreakdown]);
 
   const showMetaSection = filter === 'All' || filter === 'Meta Breakdown';
   const showNewsSection = filter === 'All' || filter === 'VCT News';
@@ -172,7 +164,7 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
           <div
             role="group"
             aria-label="Select competitive region for meta breakdown"
-            className="flex items-center gap-1.5"
+            className="flex flex-wrap items-center gap-1.5"
           >
             {REGIONS.map((reg) => {
               const active = feed.region === reg;
@@ -182,7 +174,7 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
                   type="button"
                   aria-pressed={active}
                   onClick={() => feed.setRegion(reg)}
-                  className={`cursor-pointer border px-3 py-1.5 font-mono-data text-xs transition-colors ${
+                  className={`cursor-pointer border px-3 py-1.5 font-mono-data text-xs transition-colors whitespace-nowrap ${
                     active
                       ? 'border-[#F5D061] bg-[#F5D061] font-semibold text-[#0F1923]'
                       : 'border-[#2B3A4A] bg-[#1A2633] text-[#8B97A4] hover:border-[#8B97A4] hover:text-[#ECE8E1]'
@@ -207,6 +199,7 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
               <span>
                 {REGION_LABELS[feed.region]} · Last 30 days
                 {feed.totalPlayerRecords > 0 ? ` · ${feed.totalPlayerRecords} player records` : ''}
+                {feed.metaLastFetchedAt ? ` · Synced ${feed.metaLastFetchedAt}` : ''}
               </span>
             </p>
           </div>
@@ -340,14 +333,24 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
                         <span>{item.date}</span>
                       </p>
                       <h4 className="mt-2.5 text-xl font-bold leading-snug text-[#ECE8E1]">
-                        <a
-                          href={item.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="transition-colors hover:text-[#F5D061]"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveReport({
+                              category: item.category,
+                              title: item.title,
+                              description: item.description,
+                              date: item.date,
+                              authorName: item.authorName,
+                              footerNote: 'Auto-updated every 2 min',
+                              internalRoute: 'guide',
+                              ctaLabel: 'Open Tactical Guide',
+                            })
+                          }
+                          className="cursor-pointer text-left transition-colors hover:text-[#F5D061]"
                         >
                           {item.title}
-                        </a>
+                        </button>
                       </h4>
                       <p className="mt-2.5 text-sm leading-relaxed text-[#8B97A4]">
                         {item.description}
@@ -359,15 +362,25 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
                         <span>
                           By <span className="text-[#ECE8E1]">{item.authorName}</span>
                         </span>
-                        <a
-                          href={item.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveReport({
+                              category: item.category,
+                              title: item.title,
+                              description: item.description,
+                              date: item.date,
+                              authorName: item.authorName,
+                              footerNote: 'Auto-updated every 2 min',
+                              internalRoute: 'guide',
+                              ctaLabel: 'Open Tactical Guide',
+                            })
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
                         >
                           Read Report
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                       </div>
                       <p className="text-[11px] text-[#8B97A4]">
                         Live match report · Auto-updated every 2 min
@@ -404,24 +417,26 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
                       <span>{item.date}</span>
                     </p>
                     <h4 className="mt-2.5 text-xl font-bold leading-snug text-[#ECE8E1]">
-                      {item.sourceUrl ? (
-                        <a
-                          href={item.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="transition-colors hover:text-[#F5D061]"
-                        >
-                          {item.title}
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => onNavigate?.(item.internalRoute ?? 'guide')}
-                          className="cursor-pointer text-left transition-colors hover:text-[#F5D061]"
-                        >
-                          {item.title}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          item.internalRoute && !item.sourceUrl
+                            ? onNavigate?.(item.internalRoute)
+                            : setActiveReport({
+                                category: item.category,
+                                title: item.title,
+                                description: item.description,
+                                date: item.date,
+                                authorName: item.authorName,
+                                footerNote: item.footerLabel,
+                                internalRoute: 'guide',
+                                ctaLabel: 'Open Tactical Guide',
+                              })
+                        }
+                        className="cursor-pointer text-left transition-colors hover:text-[#F5D061]"
+                      >
+                        {item.title}
+                      </button>
                     </h4>
                     <p className="mt-2.5 text-sm leading-relaxed text-[#8B97A4]">
                       {item.description}
@@ -432,26 +447,27 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
                     <span>
                       By <span className="text-[#ECE8E1]">{item.authorName}</span>
                     </span>
-                    {item.sourceUrl ? (
-                      <a
-                        href={item.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
-                      >
-                        Read Update
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onNavigate?.(item.internalRoute ?? 'guide')}
-                        className="inline-flex cursor-pointer items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
-                      >
-                        Read Guide
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        item.internalRoute && !item.sourceUrl
+                          ? onNavigate?.(item.internalRoute)
+                          : setActiveReport({
+                              category: item.category,
+                              title: item.title,
+                              description: item.description,
+                              date: item.date,
+                              authorName: item.authorName,
+                              footerNote: item.footerLabel,
+                              internalRoute: 'guide',
+                              ctaLabel: 'Open Tactical Guide',
+                            })
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
+                    >
+                      {item.internalRoute && !item.sourceUrl ? 'Read Guide' : 'Read Update'}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
               </article>
@@ -483,24 +499,26 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
                       <span>{item.date}</span>
                     </p>
                     <h4 className="mt-2.5 text-xl font-bold leading-snug text-[#ECE8E1]">
-                      {item.sourceUrl ? (
-                        <a
-                          href={item.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="transition-colors hover:text-[#F5D061]"
-                        >
-                          {item.title}
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => onNavigate?.(item.internalRoute ?? 'guide')}
-                          className="cursor-pointer text-left transition-colors hover:text-[#F5D061]"
-                        >
-                          {item.title}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          item.internalRoute && !item.sourceUrl
+                            ? onNavigate?.(item.internalRoute)
+                            : setActiveReport({
+                                category: item.category,
+                                title: item.title,
+                                description: item.description,
+                                date: item.date,
+                                authorName: item.authorName,
+                                footerNote: item.footerLabel,
+                                internalRoute: 'guide',
+                                ctaLabel: 'Open Tactical Guide',
+                              })
+                        }
+                        className="cursor-pointer text-left transition-colors hover:text-[#F5D061]"
+                      >
+                        {item.title}
+                      </button>
                     </h4>
                     <p className="mt-2.5 text-sm leading-relaxed text-[#8B97A4]">
                       {item.description}
@@ -511,26 +529,27 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
                     <span>
                       By <span className="text-[#ECE8E1]">{item.authorName}</span>
                     </span>
-                    {item.sourceUrl ? (
-                      <a
-                        href={item.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
-                      >
-                        Read Notes
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onNavigate?.(item.internalRoute ?? 'guide')}
-                        className="inline-flex cursor-pointer items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
-                      >
-                        Read Guide
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        item.internalRoute && !item.sourceUrl
+                          ? onNavigate?.(item.internalRoute)
+                          : setActiveReport({
+                              category: item.category,
+                              title: item.title,
+                              description: item.description,
+                              date: item.date,
+                              authorName: item.authorName,
+                              footerNote: item.footerLabel,
+                              internalRoute: 'guide',
+                              ctaLabel: 'Open Tactical Guide',
+                            })
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 text-[#F5D061] transition-opacity hover:opacity-80"
+                    >
+                      {item.internalRoute && !item.sourceUrl ? 'Read Guide' : 'Read Notes'}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
               </article>
@@ -557,204 +576,20 @@ export function LiveFeedSection({ patchLabel, onNavigate }: LiveFeedSectionProps
       )}
 
       {/* Live Meta Breakdown Reader Modal */}
-      {activeBreakdown && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B121A]/85 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="meta-modal-title"
-          onClick={() => setActiveBreakdown(null)}
-        >
-          <div
-            className="chamfer-shell-gold max-h-[90vh] w-full max-w-3xl overflow-hidden"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="chamfer-inner flex max-h-[90vh] flex-col">
-              <div className="flex items-start justify-between gap-4 border-b border-[#2B3A4A] p-6">
-                <div>
-                  <p className="font-mono-data text-xs text-[#F5D061]">
-                    {activeBreakdown.category}
-                    <span className="mx-2 text-[#2B3A4A]" aria-hidden="true">·</span>
-                    <span>{activeBreakdown.regionLabel}</span>
-                    <span className="mx-2 text-[#2B3A4A]" aria-hidden="true">·</span>
-                    <span>{activeBreakdown.patchLabel}</span>
-                  </p>
-                  <h2
-                    id="meta-modal-title"
-                    className="mt-2 text-2xl font-bold leading-snug text-[#ECE8E1] sm:text-3xl"
-                  >
-                    {activeBreakdown.title}
-                  </h2>
-                  <p className="mt-2 font-mono-data text-xs text-[#8B97A4]">
-                    By <span className="font-semibold text-[#ECE8E1]">{PUBLISHER_NAME}</span>
-                    <span className="mx-2" aria-hidden="true">·</span>
-                    <span>{activeBreakdown.sampleSize} player records (30 days)</span>
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveBreakdown(null)}
-                  aria-label="Close breakdown"
-                  className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center border border-[#2B3A4A] text-[#ECE8E1] transition-colors hover:border-[#F5D061] hover:text-[#F5D061]"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="overflow-y-auto p-6">
-                <p className="text-sm leading-relaxed text-[#8B97A4]">
-                  {activeBreakdown.deck}
-                </p>
-
-                {activeBreakdown.kind === 'roles' && (
-                  <div className="mt-6 space-y-4">
-                    {feed.topByRole.map((stat) => (
-                      <div
-                        key={stat.role}
-                        className="border border-[#2B3A4A] bg-[#0F1923] p-4"
-                      >
-                        <div className="flex items-center justify-between gap-4">
-                          <div className="flex items-center gap-3">
-                            {stat.iconUrl && (
-                              <img
-                                src={stat.iconUrl}
-                                alt={stat.agentName}
-                                className="h-10 w-10 border border-[#2B3A4A] bg-[#1A2633] object-cover"
-                              />
-                            )}
-                            <div>
-                              <p className="font-mono-data text-[11px] uppercase text-[#8B97A4]">
-                                {stat.role}
-                              </p>
-                              <p className="font-display text-xl font-bold uppercase text-[#ECE8E1]">
-                                {stat.agentName}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="text-right font-mono-data tabular-nums">
-                            <p className="text-lg font-semibold text-[#F5D061]">
-                              {stat.sharePercent.toFixed(1)}%
-                            </p>
-                            <p className="text-[11px] text-[#8B97A4]">
-                              {stat.playerCount} / {feed.totalPlayerRecords} players
-                            </p>
-                          </div>
-                        </div>
-                        <div className="mt-3 h-1.5 w-full bg-[#2B3A4A]">
-                          <div
-                            className="h-full bg-[#F5D061]"
-                            style={{ width: `${Math.min(100, Math.round(stat.sharePercent))}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {activeBreakdown.kind === 'agents' && (
-                  <div className="mt-6 overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-xs tabular-nums">
-                      <thead>
-                        <tr className="border-b border-[#2B3A4A] font-mono-data text-[11px] uppercase text-[#8B97A4]">
-                          <th scope="col" className="pb-2.5 font-medium">Agent</th>
-                          <th scope="col" className="pb-2.5 font-medium">Role</th>
-                          <th scope="col" className="pb-2.5 text-right font-medium">Records</th>
-                          <th scope="col" className="pb-2.5 text-right font-medium">Player Share</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#2B3A4A]">
-                        {feed.topAgentsOverall.map((stat) => (
-                          <tr key={stat.agentName}>
-                            <td className="py-3 pr-3 font-medium text-[#ECE8E1]">
-                              <span className="inline-flex items-center gap-2.5">
-                                {stat.iconUrl && (
-                                  <img
-                                    src={stat.iconUrl}
-                                    alt=""
-                                    className="h-7 w-7 border border-[#2B3A4A] bg-[#0F1923] object-cover"
-                                  />
-                                )}
-                                {stat.agentName}
-                              </span>
-                            </td>
-                            <td className="py-3 pr-3 font-mono-data text-[#8B97A4]">
-                              {stat.role}
-                            </td>
-                            <td className="py-3 pr-3 text-right font-mono-data text-[#ECE8E1]">
-                              {stat.playerCount}
-                            </td>
-                            <td className="py-3 text-right font-mono-data text-[#F5D061]">
-                              {stat.sharePercent.toFixed(1)}%
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {activeBreakdown.kind === 'players' && (
-                  <div className="mt-6 overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-xs tabular-nums">
-                      <thead>
-                        <tr className="border-b border-[#2B3A4A] font-mono-data text-[11px] uppercase text-[#8B97A4]">
-                          <th scope="col" className="pb-2.5 font-medium">Player</th>
-                          <th scope="col" className="pb-2.5 font-medium">Agents</th>
-                          <th scope="col" className="pb-2.5 text-right font-medium">Rating</th>
-                          <th scope="col" className="pb-2.5 text-right font-medium">ACS</th>
-                          <th scope="col" className="pb-2.5 text-right font-medium">K/D</th>
-                          <th scope="col" className="pb-2.5 text-right font-medium">ADR</th>
-                          <th scope="col" className="pb-2.5 text-right font-medium">HS%</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#2B3A4A]">
-                        {feed.topPlayers.map((player) => (
-                          <tr key={`${player.player}-${player.org}`}>
-                            <td className="py-3 pr-3 font-medium text-[#ECE8E1]">
-                              {player.player}{' '}
-                              <span className="font-mono-data text-[11px] text-[#8B97A4]">
-                                {player.org}
-                              </span>
-                            </td>
-                            <td className="py-3 pr-3 font-mono-data text-[#8B97A4]">
-                              {player.agents.slice(0, 3).join(', ')}
-                            </td>
-                            <td className="py-3 pr-3 text-right font-mono-data font-semibold text-[#F5D061]">
-                              {player.rating}
-                            </td>
-                            <td className="py-3 pr-3 text-right font-mono-data text-[#ECE8E1]">
-                              {player.acs}
-                            </td>
-                            <td className="py-3 pr-3 text-right font-mono-data text-[#ECE8E1]">
-                              {player.kd}
-                            </td>
-                            <td className="py-3 pr-3 text-right font-mono-data text-[#ECE8E1]">
-                              {player.adr}
-                            </td>
-                            <td className="py-3 text-right font-mono-data text-[#ECE8E1]">
-                              {player.hs}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                <div className="mt-6 border border-[#2B3A4A] bg-[#0F1923] p-4 font-mono-data text-[11px] leading-relaxed text-[#8B97A4]">
-                  <p className="font-semibold uppercase tracking-wider text-[#F5D061]">
-                    Methodology &amp; Source Attribution
-                  </p>
-                  <p className="mt-1.5">
-                    Share percentages reflect how many tracked player records in the 30-day {activeBreakdown.regionLabel} dataset listed each agent (not match-level pick rates). Roles and agent icons are synced automatically from live competitive data feeds.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <MetaBreakdownModal
+        breakdown={activeBreakdown}
+        totalPlayerRecords={feed.totalPlayerRecords}
+        topByRole={feed.topByRole}
+        topAgentsOverall={feed.topAgentsOverall}
+        topPlayers={feed.topPlayers}
+        onClose={() => setActiveBreakdown(null)}
+      />
+      <ReportReaderModal
+        report={activeReport}
+        patchLabel={patchLabel}
+        onClose={() => setActiveReport(null)}
+        onNavigate={onNavigate}
+      />
     </section>
   );
 }

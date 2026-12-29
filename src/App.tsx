@@ -8,6 +8,7 @@ import { GuideView } from './components/views/GuideView';
 import { HomeView } from './components/views/HomeView';
 import { TrustView } from './components/views/TrustView';
 import { buildSchemaForRoute, type PageRoute } from './data/editorialContent';
+import { useLiveBlogFeed } from './hooks/useLiveBlogFeed';
 import { useLiveValorantData } from './hooks/useLiveValorantData';
 
 const ROUTE_TITLES: Record<PageRoute, string> = {
@@ -22,6 +23,7 @@ export default function App() {
   const [activeRoute, setActiveRoute] = useState<PageRoute>('home');
   const [schemaOpen, setSchemaOpen] = useState(false);
   const liveData = useLiveValorantData();
+  const liveFeed = useLiveBlogFeed(liveData.patchLabel);
 
   // Sync document title and active route Schema.org JSON-LD inside <head>
   useEffect(() => {
@@ -61,13 +63,19 @@ export default function App() {
       />
 
       <main id="main-content">
-        {activeRoute === 'home' && <HomeView onNavigate={handleNavigate} liveData={liveData} />}
+        {activeRoute === 'home' && (
+          <HomeView onNavigate={handleNavigate} liveData={liveData} feed={liveFeed} />
+        )}
         {activeRoute === 'blog' && (
-          <BlogView onNavigate={handleNavigate} patchLabel={liveData.patchLabel} />
+          <BlogView onNavigate={handleNavigate} patchLabel={liveData.patchLabel} feed={liveFeed} />
         )}
         {activeRoute === 'guide' && <GuideView onNavigate={handleNavigate} />}
         {activeRoute === 'authors' && (
-          <AuthorsView onNavigate={handleNavigate} patchLabel={liveData.patchLabel} />
+          <AuthorsView
+            onNavigate={handleNavigate}
+            patchLabel={liveData.patchLabel}
+            feed={liveFeed}
+          />
         )}
         {activeRoute === 'trust' && <TrustView />}
       </main>
