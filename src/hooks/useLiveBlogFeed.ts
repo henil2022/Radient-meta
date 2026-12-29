@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ARTICLES, PUBLISHER_NAME } from '../data/editorialContent';
 
 export type StatsRegion = 'ap' | 'eu';
@@ -59,14 +59,20 @@ export interface LiveBlogFeedState {
   metaLoading: boolean;
   metaError: string | null;
   region: StatsRegion;
+  loadedRegion: StatsRegion | null;
   setRegion: (region: StatsRegion) => void;
   totalPlayerRecords: number;
   topByRole: AgentUsageStat[];
   topAgentsOverall: AgentUsageStat[];
   topPlayers: TopPlayerStat[];
   metaPosts: MetaBreakdownPost[];
+  buildLoading: boolean;
+  buildError: string | null;
   lastFetchedAt: string | null;
   metaLastFetchedAt: string | null;
+  buildLastFetchedAt: string | null;
+  isSyncing: boolean;
+  refreshAll: () => void;
 }
 
 interface RawNewsItem {
@@ -98,10 +104,40 @@ interface RawAgentEntry {
   };
 }
 
+interface RawVersionData {
+  version?: string;
+  branch?: string;
+  buildDate?: string;
+  riotClientVersion?: string;
+}
+
+interface RawSeasonEntry {
+  displayName?: string;
+  title?: string | null;
+  type?: string | null;
+  startTime?: string;
+  endTime?: string;
+}
+
+interface RawMapEntry {
+  tacticalDescription?: string | null;
+}
+
+interface LiveBuildSnapshot {
+  patchNumber: string;
+  fullVersion: string;
+  branch: string;
+  buildDateFormatted: string;
+  activeActTitle: string;
+  actStartFormatted: string;
+  actEndFormatted: string;
+  daysLeftInAct: number | null;
+  playableAgentCount: number;
+  standardMapCount: number;
+}
+
 const ESPORTS_API_BASE = 'https://vlrggapi-ashy.vercel.app';
 const VALORANT_API_BASE = 'https://valorant-api.com';
-const AUTO_REFRESH_MS = 2 * 60 * 1000;
-const MIN_REFETCH_GAP_MS = 15 * 1000;
 const TARGET_ROLES: AgentUsageStat['role'][] = [
   'Controller',
   'Initiator',
@@ -122,8 +158,26 @@ function isTargetRole(role: string): role is AgentUsageStat['role'] {
   return TARGET_ROLES.includes(role as AgentUsageStat['role']);
 }
 
+function formatIsoDate(value?: string): string {
+  if (!value) return 'Current';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return 'Current';
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function formatSyncTime(): string {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
 export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
-  const [region, setRegion] = useState<StatsRegion>('ap');
+  const [region, setRegionState] = useState<StatsRegion>('ap');
+  const [loadedRegion, setLoadedRegion] = useState<StatsRegion | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
   const [newsItems, setNewsItems] = useState<LiveNewsArticle[]>([]);
@@ -136,25 +190,46 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
   const [topByRole, setTopByRole] = useState<AgentUsageStat[]>([]);
   const [topAgentsOverall, setTopAgentsOverall] = useState<AgentUsageStat[]>([]);
   const [topPlayers, setTopPlayers] = useState<TopPlayerStat[]>([]);
+
+  const [buildLoading, setBuildLoading] = useState(true);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const [buildSnapshot, setBuildSnapshot] = useState<LiveBuildSnapshot | null>(null);
+
   const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
   const [metaLastFetchedAt, setMetaLastFetchedAt] = useState<string | null>(null);
+  const [buildLastFetchedAt, setBuildLastFetchedAt] = useState<string | null>(null);
 
-  // Fetch live VCT news on mount and refresh silently every 2 minutes
+  const setRegion = useCallback((nextRegion: StatsRegion) => {
+    setRegionState((prev) => {
+      if (prev === nextRegion) return prev;
+      setMetaLoading(true);
+      setMetaError(null);
+      setLoadedRegion(null);
+      setTotalPlayerRecords(0);
+      setTopByRole([]);
+      setTopAgentsOverall([]);
+      setTopPlayers([]);
+      return nextRegion;
+    });
+  }, []);
+
+  const refreshAll = useCallback(() => {
+    setRefreshTick((prev) => prev + 1);
+  }, []);
+
+  // Fetch live VCT news on mount and on manual Sync Now refresh
   useEffect(() => {
     let active = true;
     let inFlight = false;
-    let lastStartedAt = 0;
 
     const PATCH_PATTERN = /\bpatch notes\b|\bpatch \d|\bhotfix\b|\bnerf\b|\bbuff\b|\bbalance update\b/i;
     const RANKED_PATTERN = /\branked\b|\bmmr\b|\brr gain|\bcompetitive queue\b|\bpremier\b|\bact \d\b|\bepisode \d\b/i;
 
-    async function loadNews(isBackgroundRefresh: boolean, force = false) {
-      const now = Date.now();
-      if (inFlight || (!force && now - lastStartedAt < MIN_REFETCH_GAP_MS)) {
+    async function loadNews(isBackgroundRefresh: boolean) {
+      if (inFlight) {
         return;
       }
       inFlight = true;
-      lastStartedAt = now;
 
       if (!isBackgroundRefresh) {
         setNewsLoading(true);
@@ -180,13 +255,13 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
             description:
               item.description && String(item.description).trim().length > 0
                 ? String(item.description).trim()
-                : 'Read the full VCT update linked from the live news feed.',
+                : 'Read the full VCT update inside Radiant Meta.',
             date: item.date ? String(item.date).trim() : 'Recent',
             authorName: PUBLISHER_NAME,
             sourceAuthor: item.author ? String(item.author).trim() : 'Staff',
             sourceUrl: String(item.url_path),
             category: 'VCT News',
-            footerLabel: 'Live match report · Auto-updated every 2 min',
+            footerLabel: 'Live match report',
           }));
 
         const rankedMapped: LiveNewsArticle[] = validSegments
@@ -204,7 +279,7 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
             sourceAuthor: item.author ? String(item.author).trim() : 'Staff',
             sourceUrl: String(item.url_path),
             category: 'Ranked & MMR',
-            footerLabel: 'Live ranked feed · Auto-updated every 2 min',
+            footerLabel: 'Live ranked feed',
           }));
 
         const patchMapped: LiveNewsArticle[] = validSegments
@@ -222,7 +297,7 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
             sourceAuthor: item.author ? String(item.author).trim() : 'Staff',
             sourceUrl: String(item.url_path),
             category: 'Patch Notes',
-            footerLabel: 'Live patch feed · Auto-updated every 2 min',
+            footerLabel: 'Live patch feed',
           }));
 
         if (!active) return;
@@ -230,7 +305,7 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         setLiveRankedItems(rankedMapped);
         setLivePatchItems(patchMapped);
         setNewsError(null);
-        setLastFetchedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        setLastFetchedAt(formatSyncTime());
       } catch {
         if (!active) return;
         if (!isBackgroundRefresh) {
@@ -245,45 +320,128 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
       }
     }
 
-    const handleVisibleRefresh = () => {
-      if (document.visibilityState === 'visible') {
-        void loadNews(true, false);
-      }
-    };
-    const handleOnlineRefresh = () => {
-      void loadNews(true, true);
-    };
-
-    void loadNews(false, true);
-    const intervalId = window.setInterval(() => {
-      void loadNews(true, true);
-    }, AUTO_REFRESH_MS);
-    document.addEventListener('visibilitychange', handleVisibleRefresh);
-    window.addEventListener('focus', handleVisibleRefresh);
-    window.addEventListener('online', handleOnlineRefresh);
+    void loadNews(refreshTick > 0);
 
     return () => {
       active = false;
-      window.clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', handleVisibleRefresh);
-      window.removeEventListener('focus', handleVisibleRefresh);
-      window.removeEventListener('online', handleOnlineRefresh);
     };
-  }, []);
+  }, [refreshTick]);
 
-  // Fetch live regional meta stats whenever region changes and refresh silently every 2 minutes
+  // Fetch live build, competitive Act season, agents, and maps on mount and manual refresh
   useEffect(() => {
     let active = true;
     let inFlight = false;
-    let lastStartedAt = 0;
 
-    async function loadMeta(isBackgroundRefresh: boolean, force = false) {
-      const now = Date.now();
-      if (inFlight || (!force && now - lastStartedAt < MIN_REFETCH_GAP_MS)) {
+    async function loadBuildAndSeason(isBackgroundRefresh: boolean) {
+      if (inFlight) {
         return;
       }
       inFlight = true;
-      lastStartedAt = now;
+
+      if (!isBackgroundRefresh) {
+        setBuildLoading(true);
+        setBuildError(null);
+      }
+
+      try {
+        const [verRes, seasonRes, agentsRes, mapsRes] = await Promise.all([
+          fetch(`${VALORANT_API_BASE}/v1/version`, { cache: 'no-store' }),
+          fetch(`${VALORANT_API_BASE}/v1/seasons`, { cache: 'no-store' }),
+          fetch(`${VALORANT_API_BASE}/v1/agents?isPlayableCharacter=true`, { cache: 'no-store' }),
+          fetch(`${VALORANT_API_BASE}/v1/maps`, { cache: 'no-store' }),
+        ]);
+
+        if (!verRes.ok) {
+          throw new Error(`Version request failed (${verRes.status})`);
+        }
+        if (!seasonRes.ok) {
+          throw new Error(`Seasons request failed (${seasonRes.status})`);
+        }
+
+        const [verJson, seasonJson, agentsJson, mapsJson] = await Promise.all([
+          verRes.json(),
+          seasonRes.json(),
+          agentsRes.ok ? agentsRes.json() : Promise.resolve({ data: [] }),
+          mapsRes.ok ? mapsRes.json() : Promise.resolve({ data: [] }),
+        ]);
+
+        const versionData: RawVersionData = verJson?.data ?? {};
+        const fullVersion = versionData.version ? String(versionData.version) : 'Unknown';
+        const patchNumber =
+          fullVersion !== 'Unknown' ? fullVersion.split('.').slice(0, 2).join('.') : '13.11';
+        const branch = versionData.branch ? String(versionData.branch) : `release-${patchNumber}`;
+        const buildDateFormatted = formatIsoDate(versionData.buildDate);
+
+        const seasons: RawSeasonEntry[] = Array.isArray(seasonJson?.data) ? seasonJson.data : [];
+        const currentTime = Date.now();
+        const activeAct = seasons.find((entry) => {
+          if (entry.type !== 'EAresSeasonType::Act') return false;
+          const start = entry.startTime ? Date.parse(entry.startTime) : NaN;
+          const end = entry.endTime ? Date.parse(entry.endTime) : NaN;
+          return !Number.isNaN(start) && !Number.isNaN(end) && start <= currentTime && currentTime <= end;
+        });
+
+        const fallbackAct = seasons
+          .filter((entry) => entry.type === 'EAresSeasonType::Act' && entry.endTime)
+          .sort((a, b) => Date.parse(b.startTime ?? '') - Date.parse(a.startTime ?? ''))[0];
+
+        const chosenAct = activeAct ?? fallbackAct;
+        const endMs = chosenAct?.endTime ? Date.parse(chosenAct.endTime) : NaN;
+        const daysLeftInAct = !Number.isNaN(endMs)
+          ? Math.max(0, Math.ceil((endMs - currentTime) / (1000 * 60 * 60 * 24)))
+          : null;
+
+        const agentsData: RawAgentEntry[] = Array.isArray(agentsJson?.data) ? agentsJson.data : [];
+        const mapsData: RawMapEntry[] = Array.isArray(mapsJson?.data) ? mapsJson.data : [];
+        const standardMapCount = mapsData.filter((entry) => Boolean(entry.tacticalDescription)).length;
+
+        if (!active) return;
+        setBuildSnapshot({
+          patchNumber,
+          fullVersion,
+          branch,
+          buildDateFormatted,
+          activeActTitle: chosenAct?.title || chosenAct?.displayName || 'Current Competitive Act',
+          actStartFormatted: formatIsoDate(chosenAct?.startTime),
+          actEndFormatted: formatIsoDate(chosenAct?.endTime),
+          daysLeftInAct,
+          playableAgentCount: agentsData.length,
+          standardMapCount,
+        });
+        setBuildError(null);
+        const syncedAt = formatSyncTime();
+        setBuildLastFetchedAt(syncedAt);
+        setLastFetchedAt(syncedAt);
+      } catch {
+        if (!active) return;
+        if (!isBackgroundRefresh) {
+          setBuildError('Unable to sync live build and competitive season data.');
+        }
+      } finally {
+        inFlight = false;
+        if (active && !isBackgroundRefresh) {
+          setBuildLoading(false);
+        }
+      }
+    }
+
+    void loadBuildAndSeason(refreshTick > 0);
+
+    return () => {
+      active = false;
+    };
+  }, [refreshTick]);
+
+  // Fetch live regional meta stats whenever region changes and on manual Sync Now refresh
+  useEffect(() => {
+    let active = true;
+    let inFlight = false;
+
+    async function loadMeta(isBackgroundRefresh: boolean) {
+      if (inFlight) {
+        return;
+      }
+      inFlight = true;
 
       if (!isBackgroundRefresh) {
         setMetaLoading(true);
@@ -406,14 +564,16 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         setTopByRole(roleLeaders);
         setTopAgentsOverall(allStats.slice(0, 8));
         setTopPlayers(players);
+        setLoadedRegion(region);
         setMetaError(null);
-        const syncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const syncedAt = formatSyncTime();
         setMetaLastFetchedAt(syncedAt);
         setLastFetchedAt(syncedAt);
       } catch {
         if (!active) return;
         if (!isBackgroundRefresh) {
           setMetaError('Unable to load live meta breakdown statistics.');
+          setLoadedRegion(null);
           setTotalPlayerRecords(0);
           setTopByRole([]);
           setTopAgentsOverall([]);
@@ -427,37 +587,24 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
       }
     }
 
-    const handleVisibleRefresh = () => {
-      if (document.visibilityState === 'visible') {
-        void loadMeta(true, false);
-      }
-    };
-    const handleOnlineRefresh = () => {
-      void loadMeta(true, true);
-    };
-
-    void loadMeta(false, true);
-    const intervalId = window.setInterval(() => {
-      void loadMeta(true, true);
-    }, AUTO_REFRESH_MS);
-    document.addEventListener('visibilitychange', handleVisibleRefresh);
-    window.addEventListener('focus', handleVisibleRefresh);
-    window.addEventListener('online', handleOnlineRefresh);
+    void loadMeta(refreshTick > 0 && loadedRegion === region);
 
     return () => {
       active = false;
-      window.clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', handleVisibleRefresh);
-      window.removeEventListener('focus', handleVisibleRefresh);
-      window.removeEventListener('online', handleOnlineRefresh);
     };
-  }, [region]);
+  }, [region, refreshTick]);
 
   const regionLabel = REGION_LABELS[region];
-  const resolvedPatch = /^PATCH\s+\d/i.test(patchLabel) ? patchLabel : 'LIVE PATCH';
+  const resolvedPatch = buildSnapshot
+    ? `PATCH ${buildSnapshot.patchNumber}`
+    : /^PATCH\s+\d/i.test(patchLabel)
+      ? patchLabel
+      : 'LIVE PATCH';
+
+  const isRegionSynced = loadedRegion === region;
 
   const metaPosts: MetaBreakdownPost[] =
-    topByRole.length === 0 || totalPlayerRecords === 0
+    !isRegionSynced || topByRole.length === 0 || totalPlayerRecords === 0
       ? []
       : [
           {
@@ -510,62 +657,80 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
           },
         ];
 
-  const rankedFallback: LiveNewsArticle[] = [
-    ...ARTICLES.filter((article) => article.category === 'Ranked & MMR').map((article) => ({
-      id: `fallback-${article.id}`,
-      title: article.title,
-      description: article.deck,
-      date: article.updatedDate,
-      authorName: PUBLISHER_NAME,
-      sourceAuthor: PUBLISHER_NAME,
-      sourceUrl: '',
-      category: 'Ranked & MMR' as const,
-      internalRoute: 'guide' as const,
-      footerLabel: article.readTime,
-    })),
-    {
-      id: 'fallback-official-ranked-hub',
-      title: `Official Ranked & Competitive Updates (${resolvedPatch})`,
-      description:
-        'Check Riot Games official competitive queue updates, seasonal Act resets, and matchmaking notes.',
-      date: resolvedPatch,
-      authorName: PUBLISHER_NAME,
-      sourceAuthor: 'Riot Games',
-      sourceUrl: 'https://playvalorant.com/en-us/news/game-updates/',
-      category: 'Ranked & MMR',
-      footerLabel: 'Official updates hub',
-    },
+  const liveSeasonRankedCard: LiveNewsArticle | null = buildSnapshot
+    ? {
+        id: `live-ranked-act-${buildSnapshot.activeActTitle}`,
+        title: `${buildSnapshot.activeActTitle} Competitive Ranked Window${
+          buildSnapshot.daysLeftInAct !== null ? ` (${buildSnapshot.daysLeftInAct} Days Left)` : ''
+        }`,
+        description: `Live competitive Act active from ${buildSnapshot.actStartFormatted} to ${buildSnapshot.actEndFormatted} on ${resolvedPatch} (${buildSnapshot.branch}). Track seasonal MMR placement pacing and Act end-date reset windows.`,
+        date: buildLastFetchedAt ? `Synced ${buildLastFetchedAt}` : buildSnapshot.actStartFormatted,
+        authorName: PUBLISHER_NAME,
+        sourceAuthor: PUBLISHER_NAME,
+        sourceUrl: 'live-season',
+        category: 'Ranked & MMR',
+        footerLabel:
+          buildSnapshot.daysLeftInAct !== null
+            ? `${buildSnapshot.daysLeftInAct}d left in Act`
+            : 'Live competitive Act',
+      }
+    : null;
+
+  const liveBuildPatchCard: LiveNewsArticle | null = buildSnapshot
+    ? {
+        id: `live-patch-build-${buildSnapshot.fullVersion}`,
+        title: `${resolvedPatch} Live Build Status (${buildSnapshot.branch})`,
+        description: `Client build ${buildSnapshot.fullVersion} deployed ${buildSnapshot.buildDateFormatted}. Live competitive pool currently tracks ${buildSnapshot.playableAgentCount} playable agents and ${buildSnapshot.standardMapCount} standard tactical maps.`,
+        date: buildSnapshot.buildDateFormatted,
+        authorName: PUBLISHER_NAME,
+        sourceAuthor: PUBLISHER_NAME,
+        sourceUrl: 'live-build',
+        category: 'Patch Notes',
+        footerLabel: buildLastFetchedAt ? `Synced ${buildLastFetchedAt}` : 'Live build tracker',
+      }
+    : null;
+
+  const rankedGuides: LiveNewsArticle[] = ARTICLES.filter(
+    (article) => article.category === 'Ranked & MMR'
+  ).map((article) => ({
+    id: `guide-${article.id}`,
+    title: article.title,
+    description: article.deck,
+    date: buildLastFetchedAt ? `Synced ${buildLastFetchedAt}` : article.updatedDate,
+    authorName: PUBLISHER_NAME,
+    sourceAuthor: PUBLISHER_NAME,
+    sourceUrl: '',
+    category: 'Ranked & MMR',
+    internalRoute: 'guide',
+    footerLabel: article.readTime,
+  }));
+
+  const patchGuides: LiveNewsArticle[] = ARTICLES.filter(
+    (article) => article.category === 'Patch Notes'
+  ).map((article) => ({
+    id: `guide-${article.id}`,
+    title: article.title,
+    description: article.deck,
+    date: buildLastFetchedAt ? `Synced ${buildLastFetchedAt}` : article.updatedDate,
+    authorName: PUBLISHER_NAME,
+    sourceAuthor: PUBLISHER_NAME,
+    sourceUrl: '',
+    category: 'Patch Notes',
+    internalRoute: 'guide',
+    footerLabel: article.readTime,
+  }));
+
+  const rankedItems: LiveNewsArticle[] = [
+    ...liveRankedItems,
+    ...(liveSeasonRankedCard ? [liveSeasonRankedCard] : []),
+    ...rankedGuides,
   ];
 
-  const patchFallback: LiveNewsArticle[] = [
-    ...ARTICLES.filter((article) => article.category === 'Patch Notes').map((article) => ({
-      id: `fallback-${article.id}`,
-      title: article.title,
-      description: article.deck,
-      date: article.updatedDate,
-      authorName: PUBLISHER_NAME,
-      sourceAuthor: PUBLISHER_NAME,
-      sourceUrl: '',
-      category: 'Patch Notes' as const,
-      internalRoute: 'guide' as const,
-      footerLabel: article.readTime,
-    })),
-    {
-      id: 'fallback-official-patch-notes',
-      title: `${resolvedPatch} Official Game Updates & Patch Notes`,
-      description:
-        'Browse full agent balance tuning, weapon economy adjustments, map pool changes, and bug fixes on the live build.',
-      date: resolvedPatch,
-      authorName: PUBLISHER_NAME,
-      sourceAuthor: 'Riot Games',
-      sourceUrl: 'https://playvalorant.com/en-us/news/game-updates/',
-      category: 'Patch Notes',
-      footerLabel: 'Official patch notes',
-    },
+  const patchNoteItems: LiveNewsArticle[] = [
+    ...livePatchItems,
+    ...(liveBuildPatchCard ? [liveBuildPatchCard] : []),
+    ...patchGuides,
   ];
-
-  const rankedItems = liveRankedItems.length > 0 ? liveRankedItems : rankedFallback;
-  const patchNoteItems = livePatchItems.length > 0 ? livePatchItems : patchFallback;
 
   return {
     newsLoading,
@@ -573,16 +738,22 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
     newsItems,
     rankedItems,
     patchNoteItems,
-    metaLoading,
+    metaLoading: metaLoading || !isRegionSynced,
     metaError,
     region,
+    loadedRegion,
     setRegion,
     totalPlayerRecords,
     topByRole,
     topAgentsOverall,
     topPlayers,
     metaPosts,
+    buildLoading,
+    buildError,
     lastFetchedAt,
     metaLastFetchedAt,
+    buildLastFetchedAt,
+    isSyncing: newsLoading || metaLoading || buildLoading || !isRegionSynced,
+    refreshAll,
   };
 }

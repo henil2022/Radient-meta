@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight, RefreshCw, Search } from 'lucide-react';
 import { PUBLISHER_NAME, type PageRoute } from '../data/editorialContent';
 import {
   REGION_LABELS,
@@ -112,9 +112,20 @@ export function LiveFeedSection({ patchLabel, feed, onNavigate }: LiveFeedSectio
             VCT News, Meta, Ranked &amp; Patch Notes
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#8B97A4]">
-            Live headlines, 30-day competitive meta breakdowns, Ranked &amp; MMR coverage, and Patch Notes updated automatically every 2 minutes under{' '}
+            Live headlines, 30-day competitive meta breakdowns, Ranked &amp; MMR coverage, and Patch Notes curated under{' '}
             <span className="font-medium text-[#ECE8E1]">{PUBLISHER_NAME}</span>.
           </p>
+          <button
+            type="button"
+            onClick={feed.refreshAll}
+            className="mt-3 inline-flex cursor-pointer items-center gap-1.5 border border-[#2B3A4A] bg-[#1A2633] px-2.5 py-1 font-mono-data text-[11px] text-[#F5D061] transition-colors hover:border-[#F5D061]"
+          >
+            <RefreshCw
+              className={`h-3 w-3 ${feed.isSyncing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Sync Now
+          </button>
         </div>
 
         <label className="relative block w-full md:w-72">
@@ -342,7 +353,7 @@ export function LiveFeedSection({ patchLabel, feed, onNavigate }: LiveFeedSectio
                               description: item.description,
                               date: item.date,
                               authorName: item.authorName,
-                              footerNote: 'Auto-updated every 2 min',
+                              footerNote: 'Live match report',
                               internalRoute: 'guide',
                               ctaLabel: 'Open Tactical Guide',
                             })
@@ -371,7 +382,7 @@ export function LiveFeedSection({ patchLabel, feed, onNavigate }: LiveFeedSectio
                               description: item.description,
                               date: item.date,
                               authorName: item.authorName,
-                              footerNote: 'Auto-updated every 2 min',
+                              footerNote: 'Live match report',
                               internalRoute: 'guide',
                               ctaLabel: 'Open Tactical Guide',
                             })
@@ -383,7 +394,7 @@ export function LiveFeedSection({ patchLabel, feed, onNavigate }: LiveFeedSectio
                         </button>
                       </div>
                       <p className="text-[11px] text-[#8B97A4]">
-                        Live match report · Auto-updated every 2 min
+                        Live match report
                       </p>
                     </div>
                   </div>

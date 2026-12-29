@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ExternalLink, RefreshCw } from 'lucide-react';
 import {
   ACTIVE_PATCH,
   ARTICLES,
@@ -56,6 +56,7 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
   const [activeBreakdown, setActiveBreakdown] = useState<MetaBreakdownPost | null>(null);
 
   const leadArticle = ARTICLES[0];
+  const isMetaReady = !feed.metaLoading && feed.loadedRegion === feed.region;
 
   const liveCoverageItems = useMemo<CoverageCardItem[]>(() => {
     const newsCards: CoverageCardItem[] = feed.newsItems.slice(0, 4).map((item) => ({
@@ -69,28 +70,19 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
       externalUrl: item.sourceUrl,
     }));
 
-    const metaCards: CoverageCardItem[] = feed.metaPosts.map((post) => ({
-      id: post.id,
-      category: 'Meta Breakdown',
-      metaLabel: `${post.regionLabel} · ${post.patchLabel}`,
-      title: post.title,
-      deck: post.deck,
-      authorName: PUBLISHER_NAME,
-      footerMeta: `${post.sampleSize} player records`,
-      summaryPoints: post.summaryPoints,
-      metaBreakdown: post,
-    }));
-
-    const editorialCards: CoverageCardItem[] = ARTICLES.slice(1).map((article) => ({
-      id: article.id,
-      category: article.category,
-      metaLabel: article.updatedDate,
-      title: article.title,
-      deck: article.deck,
-      authorName: article.authorName,
-      footerMeta: article.readTime,
-      targetRoute: article.targetRoute,
-    }));
+    const metaCards: CoverageCardItem[] = isMetaReady
+      ? feed.metaPosts.map((post) => ({
+          id: post.id,
+          category: 'Meta Breakdown',
+          metaLabel: `${post.regionLabel} · ${post.patchLabel}`,
+          title: post.title,
+          deck: post.deck,
+          authorName: PUBLISHER_NAME,
+          footerMeta: `${post.sampleSize} player records`,
+          summaryPoints: post.summaryPoints,
+          metaBreakdown: post,
+        }))
+      : [];
 
     const rankedCards: CoverageCardItem[] = feed.rankedItems.map((item) => ({
       id: item.id,
@@ -117,14 +109,10 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
     }));
 
     if (filter === 'VCT News') {
-      return newsCards.length > 0
-        ? newsCards
-        : editorialCards.filter((item) => item.category === 'VCT News');
+      return newsCards;
     }
     if (filter === 'Meta Breakdown') {
-      if (metaCards.length > 0) return metaCards;
-      if (feed.metaLoading) return [];
-      return editorialCards.filter((item) => item.category === 'Meta Breakdown');
+      return metaCards;
     }
     if (filter === 'Ranked & MMR') {
       return rankedCards;
@@ -132,14 +120,20 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
     if (filter === 'Patch Notes') {
       return patchCards;
     }
-    const allCoverage: CoverageCardItem[] = [
+    return [
       ...newsCards.slice(0, 2),
       ...metaCards.slice(0, 2),
       ...rankedCards.slice(0, 1),
       ...patchCards.slice(0, 1),
     ];
-    return allCoverage.length > 0 ? allCoverage : editorialCards;
-  }, [feed.metaLoading, feed.metaPosts, feed.newsItems, feed.patchNoteItems, feed.rankedItems, filter]);
+  }, [
+    feed.metaPosts,
+    feed.newsItems,
+    feed.patchNoteItems,
+    feed.rankedItems,
+    filter,
+    isMetaReady,
+  ]);
 
   const openCardItem = (article: CoverageCardItem) => {
     if (article.metaBreakdown) {
@@ -162,13 +156,19 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
     onNavigate(article.targetRoute ?? 'authors');
   };
 
-  const showMetaLoadingState =
-    feed.metaLoading && filter === 'Meta Breakdown' && feed.metaPosts.length === 0;
+  const showMetaLoadingSkeletons =
+    filter === 'Meta Breakdown' && (!isMetaReady || feed.metaLoading);
   const showMetaErrorState =
-    Boolean(feed.metaError) && filter === 'Meta Breakdown' && feed.metaPosts.length === 0;
+    filter === 'Meta Breakdown' && Boolean(feed.metaError) && !feed.metaLoading;
+  const showInlineMetaSkeletons =
+    filter === 'All' && feed.metaLoading && feed.metaPosts.length === 0;
 
   const syncedTimestamp =
-    filter === 'Meta Breakdown' ? feed.metaLastFetchedAt : feed.lastFetchedAt;
+    filter === 'Meta Breakdown'
+      ? feed.metaLastFetchedAt
+      : filter === 'Ranked & MMR' || filter === 'Patch Notes'
+        ? feed.buildLastFetchedAt ?? feed.lastFetchedAt
+        : feed.lastFetchedAt;
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
@@ -189,7 +189,9 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
                 <p className="font-mono-data text-xs text-[#8B97A4]">
                   <span className="text-[#F5D061]">{leadArticle.category}</span>
                   <span className="mx-2" aria-hidden="true">·</span>
-                  <span>{ACTIVE_PATCH}</span>
+                  <span>
+                    {/^PATCH\s+\d/i.test(liveData.patchLabel) ? liveData.patchLabel : ACTIVE_PATCH}
+                  </span>
                   <span className="mx-2" aria-hidden="true">·</span>
                   <span>{leadArticle.readTime}</span>
                 </p>
@@ -241,10 +243,23 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
           <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-2xl font-bold text-[#ECE8E1]">Latest Coverage</h2>
-              <p className="mt-1 font-mono-data text-[11px] text-[#8B97A4]">
-                Auto-refreshes every 2 minutes · Region {REGION_LABELS[feed.region]}
-                {syncedTimestamp ? ` · Synced ${syncedTimestamp}` : ''}
-              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-3 font-mono-data text-[11px] text-[#8B97A4]">
+                <span>
+                  Region {REGION_LABELS[feed.region]}
+                  {syncedTimestamp ? ` · Synced ${syncedTimestamp}` : ' · Syncing…'}
+                </span>
+                <button
+                  type="button"
+                  onClick={feed.refreshAll}
+                  className="inline-flex cursor-pointer items-center gap-1 border border-[#2B3A4A] bg-[#1A2633] px-2 py-0.5 text-[11px] text-[#F5D061] transition-colors hover:border-[#F5D061]"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${feed.isSyncing ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  Sync Now
+                </button>
+              </div>
             </div>
             <div
               role="group"
@@ -277,9 +292,11 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#2B3A4A] pb-3">
               <p className="font-mono-data text-[11px] text-[#8B97A4]">
                 Meta Breakdown region synced with sidebar &amp; Analysts page
-                {feed.totalPlayerRecords > 0
+                {isMetaReady && feed.totalPlayerRecords > 0
                   ? ` · ${feed.totalPlayerRecords} player records (30 days)`
-                  : ''}
+                  : feed.metaLoading
+                    ? ' · Syncing regional records…'
+                    : ''}
               </p>
               <div
                 role="group"
@@ -309,7 +326,7 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
           )}
 
           {/* Chamfered Article Grid */}
-          {showMetaLoadingState ? (
+          {showMetaLoadingSkeletons ? (
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               {[0, 1, 2].map((skeleton) => (
                 <div key={skeleton} className="chamfer-shell h-60 animate-pulse">
@@ -392,6 +409,20 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
                   </div>
                 </article>
               ))}
+
+              {showInlineMetaSkeletons &&
+                [0, 1].map((skeleton) => (
+                  <div key={`meta-skel-${skeleton}`} className="chamfer-shell h-56 animate-pulse">
+                    <div className="chamfer-inner flex h-full flex-col justify-between p-6">
+                      <div className="space-y-3">
+                        <div className="h-3 w-36 bg-[#2B3A4A]" />
+                        <div className="h-5 w-full bg-[#2B3A4A]" />
+                        <div className="h-4 w-4/5 bg-[#2B3A4A]" />
+                      </div>
+                      <div className="h-3 w-28 bg-[#2B3A4A]" />
+                    </div>
+                  </div>
+                ))}
             </div>
           )}
         </div>
@@ -404,7 +435,7 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
                 VCT Match Schedule
               </h2>
               <p className="mt-1 font-mono-data text-xs text-[#8B97A4]">
-                Live scores and upcoming matches update automatically every 2 minutes.
+                Live scores and upcoming matches fetched on page load.
               </p>
 
               <div className="mt-4 divide-y divide-[#2B3A4A]" aria-live="polite">
@@ -466,7 +497,7 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#2B3A4A]">
-                  {feed.metaLoading ? (
+                  {feed.metaLoading || !isMetaReady ? (
                     <tr>
                       <td colSpan={2} className="py-3 font-mono-data text-[#F5D061]">
                         Loading live agent data…

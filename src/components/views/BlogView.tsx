@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ExternalLink, Search } from 'lucide-react';
+import { ArrowRight, ExternalLink, RefreshCw, Search } from 'lucide-react';
 import {
   ARTICLES,
   BLOG_URL,
@@ -104,9 +104,20 @@ export function BlogView({ onNavigate, patchLabel, feed }: BlogViewProps) {
             VCT News, Meta Breakdowns &amp; Guides
           </h1>
           <p className="mt-4 text-base leading-relaxed text-[#8B97A4]">
-            Live VCT headlines and 30-day competitive meta breakdowns updated automatically every 2 minutes, curated and published by{' '}
+            Live VCT headlines and 30-day competitive meta breakdowns, curated and published by{' '}
             <span className="font-medium text-[#ECE8E1]">{PUBLISHER_NAME}</span>.
           </p>
+          <button
+            type="button"
+            onClick={feed.refreshAll}
+            className="mt-3 inline-flex cursor-pointer items-center gap-1.5 border border-[#2B3A4A] bg-[#1A2633] px-2.5 py-1 font-mono-data text-[11px] text-[#F5D061] transition-colors hover:border-[#F5D061]"
+          >
+            <RefreshCw
+              className={`h-3 w-3 ${feed.isSyncing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Sync Now
+          </button>
         </div>
 
         <a
@@ -353,7 +364,7 @@ export function BlogView({ onNavigate, patchLabel, feed }: BlogViewProps) {
                               description: item.description,
                               date: item.date,
                               authorName: item.authorName,
-                              footerNote: 'Auto-updated every 2 min',
+                              footerNote: 'Live match report',
                               internalRoute: 'guide',
                               ctaLabel: 'Open Tactical Guide',
                             })
@@ -382,7 +393,7 @@ export function BlogView({ onNavigate, patchLabel, feed }: BlogViewProps) {
                               description: item.description,
                               date: item.date,
                               authorName: item.authorName,
-                              footerNote: 'Auto-updated every 2 min',
+                              footerNote: 'Live match report',
                               internalRoute: 'guide',
                               ctaLabel: 'Open Tactical Guide',
                             })
@@ -394,7 +405,7 @@ export function BlogView({ onNavigate, patchLabel, feed }: BlogViewProps) {
                         </button>
                       </div>
                       <p className="text-[11px] text-[#8B97A4]">
-                        Live match report · Auto-updated every 2 min
+                        Live match report
                       </p>
                     </div>
                   </div>

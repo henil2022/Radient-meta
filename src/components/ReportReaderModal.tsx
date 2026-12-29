@@ -105,7 +105,7 @@ export function ReportReaderModal({
               </p>
               <p className="mt-2">
                 {report.category === 'VCT News'
-                  ? `This dispatch is synced live into Radiant Meta on ${patchLabel} and refreshes automatically every 2 minutes so you can track roster announcements, Kickoff brackets, and match recaps without leaving the site.`
+                  ? `This dispatch is synced into Radiant Meta on ${patchLabel} so you can track roster announcements, Kickoff brackets, and match recaps without leaving the site.`
                   : report.category === 'Ranked & MMR'
                     ? `Competitive queue notes and RR/MMR updates are tracked on ${patchLabel} under ${PUBLISHER_NAME}. Use the tactical guides inside Radiant Meta for practical ranked decision-making.`
                     : `Active game update notes are tracked against ${patchLabel} under ${PUBLISHER_NAME}, highlighting ability tuning, economy thresholds, and map pool adjustments.`}

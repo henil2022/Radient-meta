@@ -50,8 +50,6 @@ interface RawAgentEntry {
 
 const VALORANT_API_BASE = 'https://valorant-api.com';
 const ESPORTS_API_BASE = 'https://vlrggapi-ashy.vercel.app';
-const AUTO_REFRESH_MS = 2 * 60 * 1000;
-const MIN_REFETCH_GAP_MS = 15 * 1000;
 const TARGET_ROLES: AgentRoleUsageRow['role'][] = [
   'Controller',
   'Initiator',
@@ -78,15 +76,12 @@ export function useLiveValorantData(): LiveValorantData {
   useEffect(() => {
     let active = true;
     let inFlight = false;
-    let lastStartedAt = 0;
 
-    async function loadLiveFeeds(force = false) {
-      const now = Date.now();
-      if (inFlight || (!force && now - lastStartedAt < MIN_REFETCH_GAP_MS)) {
+    async function loadLiveFeeds() {
+      if (inFlight) {
         return;
       }
       inFlight = true;
-      lastStartedAt = now;
 
       try {
         let patchLabel = 'PATCH 13.11';
@@ -307,29 +302,10 @@ export function useLiveValorantData(): LiveValorantData {
       }
     }
 
-    const handleVisibleRefresh = () => {
-      if (document.visibilityState === 'visible') {
-        void loadLiveFeeds(false);
-      }
-    };
-    const handleOnlineRefresh = () => {
-      void loadLiveFeeds(true);
-    };
-
-    void loadLiveFeeds(true);
-    const intervalId = window.setInterval(() => {
-      void loadLiveFeeds(true);
-    }, AUTO_REFRESH_MS);
-    document.addEventListener('visibilitychange', handleVisibleRefresh);
-    window.addEventListener('focus', handleVisibleRefresh);
-    window.addEventListener('online', handleOnlineRefresh);
+    void loadLiveFeeds();
 
     return () => {
       active = false;
-      window.clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', handleVisibleRefresh);
-      window.removeEventListener('focus', handleVisibleRefresh);
-      window.removeEventListener('online', handleOnlineRefresh);
     };
   }, []);
 
