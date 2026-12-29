@@ -1,0 +1,6 @@
+{
+  "name": "Radiant Meta",
+  "description": "Tactical esports editorial platform and E-E-A-T compliant HTML5, CSS3, vanilla JavaScript, and Schema.org JSON-LD template system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Double-Initiator Defaults in PATCH 13.11 – Radiant Meta</title>
+  <meta name="description" content="How VCT rosters adjusted double-initiator defaults in PATCH 13.11, backed by custom-lobby tests, methodology disclosures, and official references." />
+  <link rel="canonical" href="[CANONICAL_SITE_URL]/article.html" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230F1923'/%3E%3Cpolygon points='16,3 29,16 16,29 3,16' fill='none' stroke='%23F5D061' stroke-width='2.5'/%3E%3Cpolygon points='16,10 22,16 16,22 10,16' fill='%23FF4655'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "[CANONICAL_SITE_URL]/index.html" },
+          { "@type": "ListItem", "position": 2, "name": "Meta Breakdown", "item": "[CANONICAL_SITE_URL]/index.html#meta" },
+          { "@type": "ListItem", "position": 3, "name": "Double-Initiator Defaults in PATCH 13.11", "item": "[CANONICAL_SITE_URL]/article.html" }
+        ]
+      },
+      {
+        "@type": "BlogPosting",
+        "headline": "How Double-Initiator Defaults Adapted After Patch 13.11 Utility Changes",
+        "description": "VOD-backed tactical analysis of early mid-lane utility timing and rotation discipline in VALORANT PATCH 13.11.",
+        "datePublished": "2026-12-12",
+        "dateModified": "2026-12-20",
+        "inLanguage": "en-US",
+        "mainEntityOfPage": "[CANONICAL_SITE_URL]/article.html",
+        "author": {
+          "@type": "Person",
+          "name": "[LEAD_ANALYST_FULL_NAME]",
+          "jobTitle": "[ANALYST_ROLE_TITLE]",
+          "url": "[CANONICAL_SITE_URL]/author.html",
+          "sameAs": ["[TRACKER_GG_URL]", "[ANALYST_X_URL]"]
+        },
+        "reviewedBy": {
+          "@type": "Person",
+          "name": "[FACT_CHECKER_FULL_NAME]",
+          "jobTitle": "[EDITOR_ROLE_TITLE]"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Radiant Meta",
+          "legalName": "Henilparikh",
+          "founder": { "@type": "Person", "name": "Henilparikh" },
+          "url": "[CANONICAL_SITE_URL]"
+        },
+        "citation": [
+          "[OFFICIAL_PATCH_13_11_NOTES_URL]",
+          "[OFFICIAL_VCT_RULEBOOK_URL]"
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to article</a>
+
+  <div class="vct-ticker" role="region" aria-label="Active patch notice">
+    <div class="container vct-ticker-inner">
+      <div><span class="ticker-patch">PATCH 13.11</span> · Verified Template</div>
+      <div><a href="trust-pages.html#editorial-policy">Editorial &amp; Fact-Checking Policy</a></div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+          <polygon points="16,2 30,16 16,30 2,16" fill="none" stroke="#F5D061" stroke-width="2.5"></polygon>
+          <polygon points="16,9 23,16 16,23 9,16" fill="#FF4655"></polygon>
+        </svg>
+        <span class="brand-wordmark">Radiant Meta</span>
+      </a>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      <nav id="primary-nav" class="site-nav" data-site-nav aria-label="Primary navigation">
+        <a href="index.html">Home</a>
+        <a href="https://radientmeta.blogspot.com/" target="_blank" rel="noopener noreferrer" aria-current="page">Blog</a>
+        <a href="author.html">Analysts</a>
+        <a href="trust-pages.html">Trust</a>
+      </nav>
+      <a class="btn-primary header-cta" href="#sources">Sources</a>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- Breadcrumb Navigation -->
+    <nav aria-label="Breadcrumb" class="meta-row" style="padding-top: 1.5rem;">
+      <a href="index.html">Home</a>
+      <span aria-hidden="true">/</span>
+      <span>Meta Breakdown</span>
+      <span aria-hidden="true">/</span>
+      <span style="color: var(--text-main);">PATCH 13.11 Double-Initiator Defaults</span>
+    </nav>
+
+    <div class="article-layout">
+      <article class="article-prose">
+        <header>
+          <p class="meta-row" style="margin-bottom: 0.75rem;">
+            <span class="meta-accent">Meta Breakdown</span>
+            <span aria-hidden="true">·</span>
+            <span>PATCH 13.11</span>
+            <span aria-hidden="true">·</span>
+            <span>10 min read</span>
+          </p>
+          <h1 style="font-size: clamp(2.1rem, 4vw, 3.2rem);">
+            How Double-Initiator Defaults Adapted After Patch 13.11 Utility Changes
+          </h1>
+
+          <!-- Top Author Byline -->
+          <div class="byline-bar">
+            <div class="avatar-frame" aria-hidden="true">[IMG]</div>
+            <div>
+              <div style="font-size: 0.92rem; font-weight: 600;">
+                By <a href="author.html"><span class="placeholder">[LEAD_ANALYST_FULL_NAME]</span></a>
+                <span style="color: var(--text-muted); font-weight: 400;"> · <span class="placeholder">[ANALYST_ROLE_TITLE]</span></span>
+              </div>
+              <div class="meta-row">
+                <span>Published <time datetime="2026-12-12">Dec 12, 2026</time></span>
+                <span aria-hidden="true">·</span>
+                <span>Last Fact-Checked <time datetime="2026-12-20" style="color: var(--text-main);">Dec 20, 2026</time> by <span class="placeholder">[FACT_CHECKER_FULL_NAME]</span></span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Experience Signal: How We Verified This / Data Methodology -->
+        <section class="methodology-box" aria-labelledby="method-title">
+          <h2 id="method-title" style="border: 0; padding: 0; margin: 0; font-size: 1.25rem; color: var(--accent-gold);">
+            How We Verified This / Data Methodology
+          </h2>
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 0;">
+            Replace these bracketed tokens with your team’s genuine custom-lobby recordings, VOD notes, and match sample IDs before publishing.
+          </p>
+          <dl class="methodology-grid">
+            <div>
+              <dt class="meta-row" style="text-transform: uppercase;">Patch Build</dt>
+              <dd style="margin: 0.2rem 0 0; font-family: var(--font-mono);">PATCH 13.11 (<span class="placeholder">[BUILD_ID]</span>)</dd>
+            </div>
+            <div>
+              <dt class="meta-row" style="text-transform: uppercase;">VOD Sample Size</dt>
+              <dd style="margin: 0.2rem 0 0; font-family: var(--font-mono);"><span class="placeholder">[SAMPLE_MATCH_COUNT]</span> official maps</dd>
+            </div>
+            <div>
+              <dt class="meta-row" style="text-transform: uppercase;">Custom Server Check</dt>
+              <dd style="margin: 0.2rem 0 0;">128-tick practice lobby · <span class="placeholder">[TEST_DATE]</span></dd>
+            </div>
+            <div>
+              <dt class="meta-row" style="text-transform: uppercase;">Scope Caveat</dt>
+              <dd style="margin: 0.2rem 0 0; color: var(--text-muted);">Coordinated pro protocols differ from solo queue</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h2>01. Early Map Control Adjustments</h2>
+          <p>
+            Teams running double-initiator compositions rely on staggered information recovery rather than single-burst site executes. Following PATCH 13.11 cooldown tuning, holding one reconnaissance tool past the 1:05 mark preserves late-round retake denial across both bomb sites.
+          </p>
+          <p>
+            Document specific round timestamps and VOD clip links here so readers can verify your claim independently. Avoid unverified win-rate generalizations without stating the sample denominator.
+          </p>
+        </section>
+
+        <section>
+          <h2>02. Mid-Round Rotation Trade-Offs</h2>
+          <p>
+            When defenders absorb the opening scan with zero utility commitment, attackers gain faster cross-map rotation windows. Conversely, early lurk pressure breaks defender rotations only when sentinel flank trips are cleared or baited ahead of the main pivot.
+          </p>
+        </section>
+
+        <!-- Authoritativeness Signal: Sources & Official References -->
+        <section id="sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources &amp; Official References</h2>
+          <ol class="sources-list">
+            <li>
+              <strong style="color: var(--text-main);">VALORANT Patch Notes 13.11</strong> — Riot Games.
+              <a href="[OFFICIAL_PATCH_13_11_NOTES_URL]" rel="noopener noreferrer">[OFFICIAL_PATCH_13_11_NOTES_URL]</a>
+            </li>
+            <li>
+              <strong style="color: var(--text-main);">VCT Global Competition Policy &amp; Rulebook</strong> — Riot Games Esports.
+              <a href="[OFFICIAL_VCT_RULEBOOK_URL]" rel="noopener noreferrer">[OFFICIAL_VCT_RULEBOOK_URL]</a>
+            </li>
+            <li>
+              <strong style="color: var(--text-main);">Radiant Meta Reviewed Match Log</strong> — Internal timestamped sheet.
+              <a href="[PUBLIC_VOD_SHEET_URL]" rel="noopener noreferrer">[PUBLIC_VOD_SHEET_URL]</a>
+            </li>
+          </ol>
+        </section>
+
+        <!-- End-of-Article Author Bio Card -->
+        <section class="chamfer-card" style="margin-top: 2.5rem;" aria-labelledby="author-card-title">
+          <div class="chamfer-card__body author-bio-card">
+            <div class="avatar-frame" style="width: 76px; height: 76px;" aria-hidden="true">[AVATAR]</div>
+            <div>
+              <p class="meta-row"><span class="meta-accent">Article Author</span></p>
+              <h3 id="author-card-title" style="font-size: 1.5rem; margin-top: 0.2rem;">
+                <span class="placeholder">[LEAD_ANALYST_FULL_NAME]</span>
+              </h3>
+              <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.45rem;">
+                Insert a concise, verifiable bio noting competitive rank background, VCT coaching or broadcast analysis focus, and direct testing involvement.
+              </p>
+              <a class="btn-outline" style="margin-top: 0.9rem;" href="author.html">View Full Analyst Profile</a>
+            </div>
+          </div>
+        </section>
+      </article>
+
+      <aside class="sidebar" aria-label="Article verification summary">
+        <div class="chamfer-card">
+          <div class="chamfer-card__body">
+            <h2 style="font-size: 1.15rem; margin-bottom: 0.65rem;">Fact-Check Summary</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+              Reviewed by <span class="placeholder">[FACT_CHECKER_FULL_NAME]</span> on Dec 20, 2026 against PATCH 13.11.
+              Found an error? <a href="trust-pages.html#contact">Report a correction</a>.
+            </p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <strong style="color: var(--text-main); font-family: var(--font-display); font-size: 1.2rem;">RADIANT META</strong>
+          <p style="margin-top: 0.4rem;">Publisher &amp; owner: Henilparikh.</p>
+        </div>
+        <div><a href="trust-pages.html#editorial-policy">Editorial Policy</a><br /><a href="author.html">Analyst Directory</a></div>
+        <div><a href="trust-pages.html#contact">Contact Us</a><br /><a href="trust-pages.html#legal">Privacy &amp; Riot Disclaimer</a></div>
+      </div>
+      <div class="footer-bottom">
+        Radiant Meta is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const toggle = document.querySelector('[data-nav-toggle]');
+      const nav = document.querySelector('[data-site-nav]');
+      if (toggle && nav) {
+        toggle.addEventListener('click', () => {
+          const open = toggle.getAttribute('aria-expanded') === 'true';
+          toggle.setAttribute('aria-expanded', String(!open));
+          nav.classList.toggle('is-open', !open);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

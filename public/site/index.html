@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radiant Meta – VALORANT Esports &amp; Pro Analysis</title>
+  <meta name="description" content="Independent VALORANT esports analysis, VCT pro match breakdowns, Patch 13.11 meta updates, and ranked MMR guides written by named analysts." />
+  <link rel="canonical" href="[CANONICAL_SITE_URL]/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230F1923'/%3E%3Cpolygon points='16,3 29,16 16,29 3,16' fill='none' stroke='%23F5D061' stroke-width='2.5'/%3E%3Cpolygon points='16,10 22,16 16,22 10,16' fill='%23FF4655'/%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Radiant Meta" />
+  <meta property="og:title" content="Radiant Meta – VALORANT Esports &amp; Pro Analysis" />
+  <meta property="og:description" content="VCT pro match analysis, Patch 13.11 meta breakdowns, and E-E-A-T verified VALORANT guides." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "[CANONICAL_SITE_URL]/#organization",
+        "name": "Radiant Meta",
+        "legalName": "Henilparikh",
+        "founder": { "@type": "Person", "name": "Henilparikh" },
+        "url": "[CANONICAL_SITE_URL]",
+        "email": "radientsupport@gmail.com",
+        "publishingPrinciples": "[CANONICAL_SITE_URL]/trust-pages.html#editorial-policy",
+        "correctionsPolicy": "[CANONICAL_SITE_URL]/trust-pages.html#editorial-policy",
+        "sameAs": [
+          "[OFFICIAL_X_URL]",
+          "[OFFICIAL_YOUTUBE_URL]",
+          "[OFFICIAL_DISCORD_URL]"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "[CANONICAL_SITE_URL]/#website",
+        "url": "[CANONICAL_SITE_URL]",
+        "name": "Radiant Meta",
+        "publisher": { "@id": "[CANONICAL_SITE_URL]/#organization" },
+        "inLanguage": "en-US"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Top VCT Status & Active Patch Ticker Bar -->
+  <div class="vct-ticker" role="region" aria-label="Active patch and VCT schedule status">
+    <div class="container vct-ticker-inner">
+      <div>
+        <span class="ticker-patch live-patch-tag">PATCH …</span>
+        <span aria-hidden="true"> · </span>
+        <span>Game build branch: <span id="game-branch" class="placeholder" aria-live="polite">Loading…</span></span>
+      </div>
+      <div>
+        <span class="ticker-alert">VCT</span>
+        <span aria-hidden="true"> · </span>
+        <span>Next Broadcast: <span id="next-broadcast-utc" class="placeholder" aria-live="polite">Loading…</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Header with Inline SVG Diamond Logo -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <polygon points="16,2 30,16 16,30 2,16" fill="none" stroke="#F5D061" stroke-width="2.5"></polygon>
+          <polygon points="16,9 23,16 16,23 9,16" fill="#FF4655"></polygon>
+        </svg>
+        <span class="brand-wordmark">Radiant Meta</span>
+      </a>
+
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="primary-nav">Menu</button>
+
+      <nav id="primary-nav" class="site-nav" data-site-nav aria-label="Primary navigation">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="https://radientmeta.blogspot.com/" target="_blank" rel="noopener noreferrer">Blog</a>
+        <a href="author.html">Analysts</a>
+        <a href="trust-pages.html">Trust</a>
+      </nav>
+
+      <button class="btn-primary header-cta" type="button" id="header-share-btn">Share</button>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <div class="home-grid">
+      <div>
+        <!-- Hero Featured Analysis Card (Chamfered Gold Border) -->
+        <article class="chamfer-card chamfer-card--accent" aria-labelledby="hero-title">
+          <div class="chamfer-card__body" style="padding: 2rem;">
+            <p class="meta-row">
+              <span class="meta-accent">Meta Breakdown</span>
+              <span aria-hidden="true">·</span>
+              <span>PATCH 13.11</span>
+              <span aria-hidden="true">·</span>
+              <span>10 min read</span>
+            </p>
+            <h1 id="hero-title" style="font-size: clamp(2.1rem, 4vw, 3.2rem); margin-top: 0.75rem;">
+              How Double-Initiator Defaults Adapted After Patch 13.11 Utility Changes
+            </h1>
+            <p style="max-width: 62ch; color: var(--text-muted); margin-top: 0.9rem;">
+              A VOD-backed breakdown of early mid-lane pacing, flash timing windows, and economy adjustments logged across <span class="placeholder">[SAMPLE_MATCH_COUNT]</span> official VCT and custom-server rounds.
+            </p>
+            <p class="meta-row" style="margin-block: 1.25rem 1.5rem;">
+              <span>By <a href="author.html"><strong style="color: var(--text-main);">Henilparikh</strong></a></span>
+              <span aria-hidden="true">·</span>
+              <span>Fact-Checked <time datetime="2026-12-20">Dec 20, 2026</time></span>
+            </p>
+            <a class="btn-primary" href="article.html">Read Full Analysis</a>
+          </div>
+        </article>
+
+        <!-- Category Filter Tabs -->
+        <div class="filter-bar" role="group" aria-label="Filter articles by category">
+          <button class="filter-tab" type="button" data-filter="All" aria-pressed="true">All</button>
+          <button class="filter-tab" type="button" data-filter="VCT News" aria-pressed="false">VCT News</button>
+          <button class="filter-tab" type="button" data-filter="Meta Breakdown" aria-pressed="false">Meta Breakdown</button>
+          <button class="filter-tab" type="button" data-filter="Ranked &amp; MMR" aria-pressed="false">Ranked &amp; MMR</button>
+          <button class="filter-tab" type="button" data-filter="Patch Notes" aria-pressed="false">Patch Notes</button>
+        </div>
+
+        <!-- Filtered Analysis Cards -->
+        <section aria-label="Latest articles" class="article-grid">
+          <article class="chamfer-card" data-category="VCT News">
+            <div class="chamfer-card__body">
+              <p class="meta-row"><span class="meta-red">VCT News</span><span aria-hidden="true">·</span><time datetime="2026-12-18">Dec 18, 2026</time></p>
+              <h2 style="font-size: 1.45rem; margin-top: 0.5rem;">
+                <a href="article.html" style="text-decoration: none;">Roster Lock Deadlines &amp; Format Updates for Upcoming VCT Split</a>
+              </h2>
+              <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.6rem;">
+                Summary of official tournament operations rulebook updates affecting two-way contracts and regional qualifiers.
+              </p>
+              <p class="meta-row" style="margin-top: 1rem;">By <span class="placeholder">Henilparikh</span></p>
+            </div>
+          </article>
+
+          <article class="chamfer-card" data-category="Meta Breakdown">
+            <div class="chamfer-card__body">
+              <p class="meta-row"><span class="meta-accent">Meta Breakdown</span><span aria-hidden="true">·</span><time datetime="2026-12-16">Dec 16, 2026</time></p>
+              <h2 style="font-size: 1.45rem; margin-top: 0.5rem;">
+                <a href="article.html" style="text-decoration: none;">Controller Smoke Overlap Timings Across the Active Map Pool</a>
+              </h2>
+              <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.6rem;">
+                Frame-tested choke coverage comparing rechargeable dome smokes against wall controllers in post-plant holds.
+              </p>
+              <p class="meta-row" style="margin-top: 1rem;">By <span class="placeholder">Henilparikh</span></p>
+            </div>
+          </article>
+
+          <article class="chamfer-card" data-category="Ranked &amp; MMR">
+            <div class="chamfer-card__body">
+              <p class="meta-row"><span class="meta-accent">Ranked &amp; MMR</span><span aria-hidden="true">·</span><time datetime="2026-12-14">Dec 14, 2026</time></p>
+              <h2 style="font-size: 1.45rem; margin-top: 0.5rem;">
+                <a href="article.html" style="text-decoration: none;">Understanding Encounter MMR vs. Round-Differential RR Gains</a>
+              </h2>
+              <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.6rem;">
+                Clear breakdown grounded strictly in Riot’s published Ask VALORANT ranked documentation and community testing caveats.
+              </p>
+              <p class="meta-row" style="margin-top: 1rem;">By <span class="placeholder">Henilparikh</span></p>
+            </div>
+          </article>
+          
+          <article class="chamfer-card" data-category="Patch Notes">
+            <div class="chamfer-card__body">
+              <p class="meta-row"><span class="meta-accent">Patch Notes</span><span aria-hidden="true">·</span><time datetime="2026-12-11">Dec 11, 2026</time></p>
+              <h2 style="font-size: 1.45rem; margin-top: 0.5rem;">
+                <a href="article.html" style="text-decoration: none;">PATCH 13.11 Economy &amp; Ability Cost Breakdown With Math</a>
+              </h2>
+              <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.6rem;">
+                Every rifle break-even threshold and half-buy pistol armor trade-off recalculated directly from official patch notes.
+              </p>
+              <p class="meta-row" style="margin-top: 1rem;">By <span class="placeholder">Henilparikh</span></p>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <!-- Sidebar: Live VCT Schedule Links & Top Agent Pick-Rate Stats -->
+      <aside class="sidebar" aria-label="VCT schedule and agent meta statistics">
+        <section class="chamfer-card" aria-labelledby="schedule-heading">
+          <div class="chamfer-card__body">
+            <h2 id="schedule-heading" style="font-size: 1.25rem; margin-bottom: 0.75rem;">
+              VCT Match Schedule
+            </h2>
+            <p class="meta-row" style="margin-bottom: 0.75rem;">
+              Live scores and upcoming matches update automatically from live competitive feeds.
+            </p>
+            <div id="vct-schedule-list" aria-live="polite">
+              <p class="meta-row">Loading live match data…</p>
+            </div>
+            <p style="margin: 1rem 0 0; font-family: var(--font-mono); font-size: 0.74rem;">
+              <a href="https://valorantesports.com/schedule" target="_blank" rel="noopener noreferrer">Official VCT Schedule →</a>
+            </p>
+          </div>
+        </section>
+
+        <section class="chamfer-card" aria-labelledby="pickrate-heading">
+          <div class="chamfer-card__body">
+            <h2 id="pickrate-heading" style="font-size: 1.25rem; margin-bottom: 0.35rem;">
+              Agent Usage by Role
+            </h2>
+            <p class="meta-row" style="margin-bottom: 0.9rem;">
+              <span id="agent-pick-rate-source">Loading live NA player statistics…</span>
+            </p>
+            <div class="table-wrap">
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Agent (Role)</th>
+                    <th scope="col">Player Record Share</th>
+                  </tr>
+                </thead>
+                <tbody id="agent-pick-rates-body">
+                  <tr><td colspan="2" class="placeholder">Loading live agent data…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <strong style="color: var(--text-main); font-family: var(--font-display); font-size: 1.25rem; letter-spacing: 0.08em;">RADIANT META</strong>
+          <p style="margin-top: 0.5rem;">Independent VALORANT esports &amp; pro analysis published and operated by Henilparikh.</p>
+        </div>
+        <div>
+          <a href="trust-pages.html#about">About Us</a><br />
+          <a href="trust-pages.html#editorial-policy">Editorial &amp; Fact-Checking Policy</a><br />
+          <a href="author.html">Analyst Profiles</a>
+        </div>
+        <div>
+          <a href="trust-pages.html#contact">Contact Us</a><br />
+          <a href="trust-pages.html#legal">Privacy Policy &amp; Riot Disclaimer</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        Radiant Meta is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // UI interactions: toggle the mobile menu and filter article cards by category.
+    (() => {
+      const toggle = document.querySelector('[data-nav-toggle]');
+      const nav = document.querySelector('[data-site-nav]');
+      if (toggle && nav) {
+        // Menu click handler: toggle the mobile nav and synchronize accessibility state.
+        toggle.addEventListener('click', () => {
+          const open = toggle.getAttribute('aria-expanded') === 'true';
+          toggle.setAttribute('aria-expanded', String(!open));
+          nav.classList.toggle('is-open', !open);
+        });
+      }
+
+      const tabs = Array.from(document.querySelectorAll('[data-filter]'));
+      const cards = Array.from(document.querySelectorAll('[data-category]'));
+      // Filter click handler: show matching cards and mark the selected tab.
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const selected = tab.getAttribute('data-filter');
+          tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+          cards.forEach((card) => {
+            card.hidden = selected !== 'All' && card.getAttribute('data-category') !== selected;
+          });
+        });
+      });
+    })();
+  </script>
+  <script>
+    // Load the current game build, live VCT scores, upcoming matches, and agent usage.
+    document.addEventListener("DOMContentLoaded", async () => {
+      // The version endpoint reports the current client build, not queue availability.
+      try {
+        const VALORANT_API_BASE = "https://valorant-api.com";
+        const verRes = await fetch(`${VALORANT_API_BASE}/v1/version`);
+        if (!verRes.ok) {
+          throw new Error(`Valorant version request failed with status ${verRes.status}`);
+        }
+        const verJson = await verRes.json();
+        if (!verJson.data?.version || !verJson.data?.branch) {
+          throw new Error("Valorant version response is missing build information.");
+        }
+        const patchNumber = verJson.data.version.split(".").slice(0, 2).join(".");
+
+        document.querySelectorAll(".live-patch-tag").forEach(el => {
+          el.textContent = `PATCH ${patchNumber}`;
+        });
+
+        const branchEl = document.getElementById("game-branch");
+        if (branchEl) {
+          branchEl.textContent = verJson.data.branch;
+        }
+      } catch (err) {
+        const branchEl = document.getElementById("game-branch");
+        if (branchEl) {
+          branchEl.textContent = "Unavailable";
+        }
+        console.error("Patch version fetch failed:", err);
+      }
+
+      // Live VLRGGAPI deployment used for match schedule and stats requests.
+      const ESPORTS_API_BASE = "https://vlrggapi-ashy.vercel.app";
+      const apiBase = ESPORTS_API_BASE.replace(/\/+$/, "");
+      let liveMatches = [];
+      let upcomingMatches = [];
+      let statsRows = [];
+      let matchRequestFailures = 0;
+      let statsRequestFailed = false;
+
+      try {
+        const matchRes = await fetch(`${apiBase}/v2/match?q=live_score`);
+        if (!matchRes.ok) {
+          throw new Error(`Live match request failed with status ${matchRes.status}`);
+        }
+        const matchJson = await matchRes.json();
+        liveMatches = matchJson.data?.segments || [];
+      } catch (err) {
+        matchRequestFailures += 1;
+        console.error("Live match fetch failed:", err);
+      }
+
+      try {
+        const matchRes = await fetch(`${apiBase}/v2/match?q=upcoming`);
+        if (!matchRes.ok) {
+          throw new Error(`Upcoming match request failed with status ${matchRes.status}`);
+        }
+        const matchJson = await matchRes.json();
+        upcomingMatches = matchJson.data?.segments || [];
+      } catch (err) {
+        matchRequestFailures += 1;
+        console.error("Upcoming match fetch failed:", err);
+      }
+
+      try {
+        const statsRes = await fetch(`${apiBase}/v2/stats?region=na&timespan=30`);
+        if (!statsRes.ok) {
+          throw new Error(`Agent stats request failed with status ${statsRes.status}`);
+        }
+        const statsJson = await statsRes.json();
+        statsRows = statsJson.data?.segments || [];
+      } catch (err) {
+        statsRequestFailed = true;
+        console.error("Agent pick-rate data fetch failed:", err);
+      }
+
+      const isVctMatch = match => /VCT|Americas|EMEA|Pacific/i.test(
+        match.match_event || match.tournament_name || ""
+      );
+      const liveVctMatches = liveMatches.filter(isVctMatch);
+      const upcomingVctMatches = upcomingMatches.filter(isVctMatch);
+      const showingLiveMatches = liveVctMatches.length > 0;
+      const scheduleMatches = showingLiveMatches ? liveVctMatches : upcomingVctMatches;
+      const nextBroadcastEl = document.getElementById("next-broadcast-utc");
+      if (nextBroadcastEl) {
+        nextBroadcastEl.textContent = showingLiveMatches
+          ? "LIVE NOW"
+          : upcomingVctMatches[0]?.time_until_match || "No upcoming matches";
+      }
+
+      const scheduleContainer = document.getElementById("vct-schedule-list");
+      if (scheduleContainer) {
+        if (scheduleMatches.length === 0) {
+          const message = document.createElement("p");
+          message.className = "meta-row";
+          message.textContent = matchRequestFailures === 2
+            ? "Live match schedule is currently unavailable."
+            : "No live or upcoming VCT matches are listed.";
+          scheduleContainer.replaceChildren(message);
+        } else {
+          scheduleContainer.replaceChildren(...scheduleMatches.slice(0, 3).map(match => {
+            const row = document.createElement("div");
+            const event = document.createElement("strong");
+            const status = document.createElement("span");
+            row.className = "vct-match-row";
+            event.textContent = match.match_event || match.tournament_name || "VCT Match";
+            status.textContent = showingLiveMatches
+              ? `LIVE${match.current_map ? ` · ${match.current_map}` : ""}`
+              : match.time_until_match || match.unix_timestamp || "Time TBA";
+            const teamNames = showingLiveMatches
+              ? `${match.team1} ${match.score1 || "0"} – ${match.score2 || "0"} ${match.team2}`
+              : `${match.team1} vs. ${match.team2}`;
+            row.append(event, " · ", status, document.createElement("br"), teamNames);
+            return row;
+          }));
+        }
+      }
+
+      // The stats feed lists agents used per player record; it does not provide match pick counts.
+      try {
+        const tableBody = document.getElementById("agent-pick-rates-body");
+        const sourceElement = document.getElementById("agent-pick-rate-source");
+        const showStatsMessage = message => {
+          if (!tableBody) return;
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 2;
+          cell.className = "placeholder";
+          cell.textContent = message;
+          row.append(cell);
+          tableBody.replaceChildren(row);
+        };
+
+        if (statsRows.length === 0) {
+          if (sourceElement) {
+            sourceElement.textContent = statsRequestFailed
+              ? "Live player statistics unavailable"
+              : "Live player statistics (NA, last 30 days)";
+          }
+          showStatsMessage(statsRequestFailed
+            ? "Unable to load live agent statistics."
+            : "No live agent statistics are currently available.");
+          return;
+        }
+
+        const agentsRes = await fetch("https://valorant-api.com/v1/agents?isPlayableCharacter=true");
+        if (!agentsRes.ok) {
+          throw new Error(`Valorant agent request failed with status ${agentsRes.status}`);
+        }
+        const agentsData = (await agentsRes.json()).data || [];
+        const normalizeAgentKey = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
+
+        const roleMap = new Map();
+        const displayNameMap = new Map();
+        agentsData.forEach(agent => {
+          if (agent.displayName && agent.role?.displayName) {
+            const key = normalizeAgentKey(agent.displayName);
+            roleMap.set(key, agent.role.displayName);
+            displayNameMap.set(key, agent.displayName);
+          }
+        });
+        const playerRecords = statsRows.filter(row => Array.isArray(row.agents) && row.agents.length > 0);
+        const agentRecordCounts = new Map();
+        playerRecords.forEach(record => {
+          new Set(record.agents
+            .filter(agent => typeof agent === "string")
+            .map(agent => normalizeAgentKey(agent))
+            .filter(Boolean))
+            .forEach(agent => {
+              agentRecordCounts.set(agent, (agentRecordCounts.get(agent) || 0) + 1);
+            });
+        });
+
+        const targetRoles = ["Controller", "Initiator", "Duelist", "Sentinel"];
+        if (tableBody && agentRecordCounts.size > 0) {
+          const rows = targetRoles.map(role => {
+            const bestAgent = Array.from(agentRecordCounts.keys())
+              .filter(name => roleMap.get(name) === role)
+              .sort((a, b) => agentRecordCounts.get(b) - agentRecordCounts.get(a))[0];
+
+            const displayName = bestAgent
+              ? displayNameMap.get(bestAgent) || (bestAgent.charAt(0).toUpperCase() + bestAgent.slice(1))
+              : "No data";
+            const playerShare = bestAgent
+              ? `${((agentRecordCounts.get(bestAgent) / playerRecords.length) * 100).toFixed(1)}%`
+              : "—";
+
+            const row = document.createElement("tr");
+            const agentCell = document.createElement("td");
+            const percentCell = document.createElement("td");
+            agentCell.textContent = `${displayName} · ${role}`;
+            percentCell.textContent = playerShare;
+            row.append(agentCell, percentCell);
+            return row;
+          });
+          tableBody.replaceChildren(...rows);
+          if (sourceElement) {
+            sourceElement.textContent = "Live player statistics (NA, last 30 days)";
+          }
+        } else {
+          showStatsMessage("No agent records are available in the live stats feed.");
+        }
+      } catch (err) {
+        const sourceElement = document.getElementById("agent-pick-rate-source");
+        if (sourceElement) {
+          sourceElement.textContent = "Live player statistics unavailable";
+        }
+        const tableBody = document.getElementById("agent-pick-rates-body");
+        if (tableBody) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 2;
+          cell.className = "placeholder";
+          cell.textContent = "Unable to load live agent statistics.";
+          row.append(cell);
+          tableBody.replaceChildren(row);
+        }
+        console.error("Agent statistics update failed:", err);
+      }
+    });
+
+    const shareBtn = document.getElementById("header-share-btn");
+    if (shareBtn) {
+      shareBtn.addEventListener("click", async () => {
+        const shareUrl = window.location.href;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: document.title || "Radiant Meta", url: shareUrl });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          const original = shareBtn.textContent;
+          shareBtn.textContent = "Copied";
+          window.setTimeout(() => { shareBtn.textContent = original; }, 2000);
+        } catch (err) {
+          console.error("Share failed:", err);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
