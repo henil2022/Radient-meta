@@ -35,38 +35,16 @@
       rel="stylesheet"
     />
     <script id="rm-base-schema" type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "@id": "[CANONICAL_SITE_URL]/#organization",
-            "name": "Radiant Meta",
-            "legalName": "Henilparikh",
-            "founder": { "@type": "Person", "name": "Henilparikh" },
-            "url": "[CANONICAL_SITE_URL]",
-            "email": "radientsupport@gmail.com",
-            "publishingPrinciples": "[CANONICAL_SITE_URL]/trust-pages.html#editorial-policy",
-            "correctionsPolicy": "[CANONICAL_SITE_URL]/trust-pages.html#editorial-policy",
-            "sameAs": [
-              "[OFFICIAL_X_URL]",
-              "[OFFICIAL_YOUTUBE_URL]",
-              "[OFFICIAL_DISCORD_URL]"
-            ]
-          },
-          {
-            "@type": "WebSite",
-            "@id": "[CANONICAL_SITE_URL]/#website",
-            "url": "[CANONICAL_SITE_URL]",
-            "name": "Radiant Meta",
-            "publisher": {
-              "@id": "[CANONICAL_SITE_URL]/#organization"
-            },
-            "inLanguage": "en-US"
-          }
-        ]
-      }
-    </script>
+      {<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Radientmeta",
+  "url": "https://radientmeta.site/",
+  "logo": "https://radientmeta.site/logo.png",
+  "email": "radientsupport@gmail.com"
+}
+</script>
   </head>
   <body class="bg-[#0F1923] text-[#ECE8E1] antialiased selection:bg-[#F5D061] selection:text-[#0F1923]">
     <div id="root"></div>
