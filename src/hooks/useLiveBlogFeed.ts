@@ -50,6 +50,16 @@ export interface MetaBreakdownPost {
   kind: 'roles' | 'agents' | 'players';
 }
 
+export interface ServerStatusNotice {
+  id: string;
+  kind: 'maintenance' | 'incident';
+  severity: string;
+  title: string;
+  message: string;
+  platforms: string[];
+  updatedAt: string;
+}
+
 export interface LiveBlogFeedState {
   newsLoading: boolean;
   newsError: string | null;
@@ -68,6 +78,10 @@ export interface LiveBlogFeedState {
   metaPosts: MetaBreakdownPost[];
   buildLoading: boolean;
   buildError: string | null;
+  serverStatusLoading: boolean;
+  serverStatusError: string | null;
+  serverStatusNotices: ServerStatusNotice[];
+  serverStatusLastFetchedAt: string | null;
   lastFetchedAt: string | null;
   metaLastFetchedAt: string | null;
   buildLastFetchedAt: string | null;
@@ -136,8 +150,30 @@ interface LiveBuildSnapshot {
   standardMapCount: number;
 }
 
+interface RawStatusLocaleEntry {
+  locale?: string;
+  content?: string;
+}
+
+interface RawStatusUpdate {
+  created_at?: string;
+  translations?: RawStatusLocaleEntry[];
+}
+
+interface RawStatusEntry {
+  id?: number | string;
+  maintenance_status?: string;
+  incident_severity?: string;
+  platforms?: string[];
+  created_at?: string;
+  updated_at?: string | null;
+  titles?: RawStatusLocaleEntry[];
+  updates?: RawStatusUpdate[];
+}
+
 const ESPORTS_API_BASE = 'https://vlrggapi-ashy.vercel.app';
 const VALORANT_API_BASE = 'https://valorant-api.com';
+const RIOT_STATUS_CDN_BASE = 'https://valorant.secure.dyn.riotcdn.net/channels/public/x/status';
 const TARGET_ROLES: AgentUsageStat['role'][] = [
   'Controller',
   'Initiator',
@@ -195,6 +231,11 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
   const [buildError, setBuildError] = useState<string | null>(null);
   const [buildSnapshot, setBuildSnapshot] = useState<LiveBuildSnapshot | null>(null);
 
+  const [serverStatusLoading, setServerStatusLoading] = useState(true);
+  const [serverStatusError, setServerStatusError] = useState<string | null>(null);
+  const [serverStatusNotices, setServerStatusNotices] = useState<ServerStatusNotice[]>([]);
+  const [serverStatusLastFetchedAt, setServerStatusLastFetchedAt] = useState<string | null>(null);
+
   const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
   const [metaLastFetchedAt, setMetaLastFetchedAt] = useState<string | null>(null);
   const [buildLastFetchedAt, setBuildLastFetchedAt] = useState<string | null>(null);
@@ -209,6 +250,9 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
       setTopByRole([]);
       setTopAgentsOverall([]);
       setTopPlayers([]);
+      setServerStatusLoading(true);
+      setServerStatusError(null);
+      setServerStatusNotices([]);
       return nextRegion;
     });
   }, []);
@@ -446,7 +490,75 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
       if (!isBackgroundRefresh) {
         setMetaLoading(true);
         setMetaError(null);
+        setServerStatusLoading(true);
+        setServerStatusError(null);
       }
+
+      const loadStatus = async () => {
+        try {
+          const statusRes = await fetch(`${RIOT_STATUS_CDN_BASE}/${region}.json`, {
+            cache: 'no-store',
+          });
+          if (!statusRes.ok) {
+            throw new Error(`Status request failed (${statusRes.status})`);
+          }
+          const statusJson = await statusRes.json();
+          const pickText = (entries?: RawStatusLocaleEntry[]) =>
+            entries?.find((entry) => entry.locale === 'en_US')?.content ||
+            entries?.[0]?.content ||
+            '';
+          const formatPlatform = (platform: string) => {
+            if (platform === 'windows') return 'PC';
+            if (platform === 'ps5') return 'PS5';
+            if (platform === 'xbox') return 'Xbox';
+            return platform.toUpperCase();
+          };
+          const mapEntry = (
+            entry: RawStatusEntry,
+            kind: ServerStatusNotice['kind']
+          ): ServerStatusNotice => ({
+            id: `${kind}-${entry.id ?? pickText(entry.titles)}`,
+            kind,
+            severity: String(
+              kind === 'maintenance'
+                ? entry.maintenance_status || 'scheduled'
+                : entry.incident_severity || 'info'
+            ),
+            title: pickText(entry.titles) || (kind === 'maintenance' ? 'Scheduled Maintenance' : 'Server Notice'),
+            message: pickText(entry.updates?.[0]?.translations) || 'Check official server status for updates.',
+            platforms: Array.isArray(entry.platforms) ? entry.platforms.map(formatPlatform) : [],
+            updatedAt: formatIsoDate(entry.updated_at || entry.updates?.[0]?.created_at || entry.created_at),
+          });
+
+          const maintenances: RawStatusEntry[] = Array.isArray(statusJson?.maintenances)
+            ? statusJson.maintenances
+            : [];
+          const incidents: RawStatusEntry[] = Array.isArray(statusJson?.incidents)
+            ? statusJson.incidents
+            : [];
+
+          if (!active) return;
+          setServerStatusNotices([
+            ...maintenances.map((entry) => mapEntry(entry, 'maintenance')),
+            ...incidents.map((entry) => mapEntry(entry, 'incident')),
+          ]);
+          setServerStatusError(null);
+          setServerStatusLastFetchedAt(formatSyncTime());
+        } catch {
+          if (!active) return;
+          if (!isBackgroundRefresh) {
+            setServerStatusError('Unable to load live server status.');
+            setServerStatusNotices([]);
+          }
+        } finally {
+          if (active && !isBackgroundRefresh) {
+            setServerStatusLoading(false);
+          }
+        }
+      };
+
+      void loadStatus();
+
       try {
         const [statsRes, agentsRes] = await Promise.all([
           fetch(`${ESPORTS_API_BASE}/v2/stats?region=${region}&timespan=30`, { cache: 'no-store' }),
@@ -726,8 +838,24 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
     ...rankedGuides,
   ];
 
+  const statusNoticeCards: LiveNewsArticle[] = serverStatusNotices.map((notice) => ({
+    id: `status-${notice.id}`,
+    title: `${regionLabel}: ${notice.title}`,
+    description: `${notice.message}${
+      notice.platforms.length > 0 ? ` Platforms: ${notice.platforms.join(', ')}.` : ''
+    }`,
+    date: notice.updatedAt,
+    authorName: PUBLISHER_NAME,
+    sourceAuthor: 'Riot Games Service Status',
+    sourceUrl: 'https://status.riotgames.com/',
+    category: 'Patch Notes',
+    footerLabel:
+      notice.kind === 'maintenance' ? 'Scheduled maintenance' : `Server notice · ${notice.severity}`,
+  }));
+
   const patchNoteItems: LiveNewsArticle[] = [
     ...livePatchItems,
+    ...statusNoticeCards,
     ...(liveBuildPatchCard ? [liveBuildPatchCard] : []),
     ...patchGuides,
   ];
@@ -750,10 +878,14 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
     metaPosts,
     buildLoading,
     buildError,
+    serverStatusLoading,
+    serverStatusError,
+    serverStatusNotices,
+    serverStatusLastFetchedAt,
     lastFetchedAt,
     metaLastFetchedAt,
     buildLastFetchedAt,
-    isSyncing: newsLoading || metaLoading || buildLoading || !isRegionSynced,
+    isSyncing: newsLoading || metaLoading || buildLoading || serverStatusLoading || !isRegionSynced,
     refreshAll,
   };
 }

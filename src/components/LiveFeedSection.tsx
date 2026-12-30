@@ -199,6 +199,45 @@ export function LiveFeedSection({ patchLabel, feed, onNavigate }: LiveFeedSectio
         )}
       </div>
 
+      {/* Live Regional Server Status & Maintenance */}
+      {!feed.serverStatusLoading && feed.serverStatusNotices.length > 0 && (
+        <div
+          aria-label="Live server status and maintenance notices"
+          className="mt-6 border border-[#2B3A4A] bg-[#1A2633] p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono-data text-xs font-semibold uppercase tracking-wide text-[#F5D061]">
+              Server Status &amp; Maintenance · {REGION_LABELS[feed.region]}
+            </p>
+            {feed.serverStatusLastFetchedAt && (
+              <span className="font-mono-data text-[11px] text-[#8B97A4]">
+                Synced {feed.serverStatusLastFetchedAt}
+              </span>
+            )}
+          </div>
+          <ul className="mt-3 space-y-2.5">
+            {feed.serverStatusNotices.map((notice) => (
+              <li
+                key={notice.id}
+                className="border-t border-[#2B3A4A] pt-2.5 text-xs first:border-t-0 first:pt-0"
+              >
+                <p className="font-semibold text-[#ECE8E1]">
+                  <span
+                    className={`mr-2 font-mono-data uppercase ${
+                      notice.kind === 'maintenance' ? 'text-[#F5D061]' : 'text-[#FF4655]'
+                    }`}
+                  >
+                    [{notice.kind === 'maintenance' ? notice.severity : notice.severity}]
+                  </span>
+                  {notice.title}
+                </p>
+                <p className="mt-1 text-[#8B97A4]">{notice.message}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Live Meta Breakdown Cards */}
       {showMetaSection && (
         <div className="mt-8">

@@ -287,6 +287,38 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
             </div>
           </div>
 
+          {/* Live Service Shard Link Bar inside Latest Coverage */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border border-[#2B3A4A] bg-[#1A2633] px-4 py-2.5 font-mono-data text-[11px]">
+            <p className="text-[#8B97A4]">
+              <span className="font-semibold text-[#F5D061]">
+                Service Shard · {REGION_LABELS[feed.region]}
+              </span>
+              <span className="mx-2" aria-hidden="true">·</span>
+              <span>
+                By <span className="text-[#ECE8E1]">{PUBLISHER_NAME}</span>
+              </span>
+              <span className="mx-2" aria-hidden="true">·</span>
+              <span>
+                {feed.serverStatusLoading
+                  ? 'Checking status…'
+                  : feed.serverStatusError
+                    ? 'Status unavailable'
+                    : feed.serverStatusNotices.length > 0
+                      ? `${feed.serverStatusNotices.length} active notice${feed.serverStatusNotices.length === 1 ? '' : 's'}`
+                      : 'All systems operational'}
+              </span>
+            </p>
+            <a
+              href="https://status.riotgames.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 text-[#F5D061] underline underline-offset-4 transition-opacity hover:opacity-80"
+            >
+              Official Riot Service Status
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          </div>
+
           {/* Synchronized Region Switcher for Meta Breakdown */}
           {(filter === 'Meta Breakdown' || filter === 'All') && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#2B3A4A] pb-3">
@@ -473,6 +505,69 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
                 className="mt-4 inline-flex items-center gap-1.5 font-mono-data text-xs text-[#F5D061] underline underline-offset-4"
               >
                 Official VCT Schedule
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
+          </section>
+
+          <section aria-labelledby="server-status-heading" className="chamfer-shell">
+            <div className="chamfer-inner p-6">
+              <h2 id="server-status-heading" className="text-xl font-bold text-[#ECE8E1]">
+                Server Status &amp; Maintenance
+              </h2>
+              <p className="mt-1 font-mono-data text-xs text-[#8B97A4]">
+                {REGION_LABELS[feed.region]}
+                {feed.serverStatusLastFetchedAt ? ` · Synced ${feed.serverStatusLastFetchedAt}` : ''}
+              </p>
+
+              <div className="mt-4 space-y-3" aria-live="polite">
+                {feed.serverStatusLoading ? (
+                  <p className="font-mono-data text-xs text-[#8B97A4]">
+                    Loading official server status…
+                  </p>
+                ) : feed.serverStatusError ? (
+                  <p className="font-mono-data text-xs text-[#F5D061]">
+                    {feed.serverStatusError}
+                  </p>
+                ) : feed.serverStatusNotices.length > 0 ? (
+                  feed.serverStatusNotices.map((notice) => (
+                    <div
+                      key={notice.id}
+                      className="border-t border-[#2B3A4A] pt-3 first:border-t-0 first:pt-0"
+                    >
+                      <p className="font-mono-data text-[11px] uppercase">
+                        <span
+                          className={
+                            notice.kind === 'maintenance' ? 'text-[#F5D061]' : 'text-[#FF4655]'
+                          }
+                        >
+                          {notice.kind === 'maintenance' ? notice.severity : `Notice · ${notice.severity}`}
+                        </span>
+                        {notice.platforms.length > 0 && (
+                          <>
+                            <span className="mx-1.5 text-[#8B97A4]" aria-hidden="true">·</span>
+                            <span className="text-[#8B97A4]">{notice.platforms.join(' / ')}</span>
+                          </>
+                        )}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[#ECE8E1]">{notice.title}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#8B97A4]">{notice.message}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="font-mono-data text-xs text-[#ECE8E1]">
+                    No active maintenance or incidents reported for {REGION_LABELS[feed.region]}.
+                  </p>
+                )}
+              </div>
+
+              <a
+                href="https://status.riotgames.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex items-center gap-1.5 font-mono-data text-xs text-[#F5D061] underline underline-offset-4"
+              >
+                Official Riot Service Status
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             </div>
