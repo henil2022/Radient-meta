@@ -338,15 +338,16 @@ export const TIMING_TABLE_ROWS = [
 export function buildSchemaForRoute(route: PageRoute): Record<string, unknown> {
   const baseOrg = {
     '@type': 'Organization',
-    '@id': '[CANONICAL_SITE_URL]/#organization',
-    name: 'Radiant Meta',
+    '@id': 'https://radientmeta.site/#organization',
+    name: 'Radientmeta',
+    alternateName: 'Radiant Meta',
     legalName: 'Henilparikh',
     founder: { '@type': 'Person', name: 'Henilparikh' },
-    url: '[CANONICAL_SITE_URL]',
+    url: 'https://radientmeta.site/',
+    logo: 'https://radientmeta.site/logo.png',
     email: 'radientsupport@gmail.com',
-    publishingPrinciples: '[CANONICAL_SITE_URL]/trust-pages.html#editorial-policy',
-    correctionsPolicy: '[CANONICAL_SITE_URL]/trust-pages.html#editorial-policy',
-    sameAs: ['[OFFICIAL_X_URL]', '[OFFICIAL_YOUTUBE_URL]', '[OFFICIAL_DISCORD_URL]'],
+    publishingPrinciples: 'https://radientmeta.site/trust-pages.html#editorial-policy',
+    correctionsPolicy: 'https://radientmeta.site/trust-pages.html#editorial-policy',
   };
 
   if (route === 'guide') {
@@ -462,10 +463,11 @@ export function buildSchemaForRoute(route: PageRoute): Record<string, unknown> {
       baseOrg,
       {
         '@type': 'WebSite',
-        '@id': '[CANONICAL_SITE_URL]/#website',
-        url: '[CANONICAL_SITE_URL]',
+        '@id': 'https://radientmeta.site/#website',
+        url: 'https://radientmeta.site/',
         name: 'Radiant Meta',
-        publisher: { '@id': '[CANONICAL_SITE_URL]/#organization' },
+        keywords: 'valorant, riotgames, riotsupport, riot security, riotclient, radientmeta',
+        publisher: { '@id': 'https://radientmeta.site/#organization' },
         inLanguage: 'en-US',
       },
     ],

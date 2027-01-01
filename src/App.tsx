@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { SchemaDrawer } from './components/SchemaDrawer';
@@ -24,6 +24,23 @@ export default function App() {
   const [schemaOpen, setSchemaOpen] = useState(false);
   const liveData = useLiveValorantData();
   const liveFeed = useLiveBlogFeed(liveData.patchLabel);
+
+  const { refresh: refreshValorantData } = liveData;
+  const { refreshAll: refreshBlogFeed } = liveFeed;
+
+  const refreshSiteInBackground = useCallback(() => {
+    refreshValorantData();
+    refreshBlogFeed();
+  }, [refreshValorantData, refreshBlogFeed]);
+
+  const combinedFeed = useMemo(
+    () => ({
+      ...liveFeed,
+      isSyncing: liveFeed.isSyncing || liveData.isSyncing,
+      refreshAll: refreshSiteInBackground,
+    }),
+    [liveFeed, liveData.isSyncing, refreshSiteInBackground]
+  );
 
   // Sync document title and active route Schema.org JSON-LD inside <head>
   useEffect(() => {
@@ -64,17 +81,17 @@ export default function App() {
 
       <main id="main-content">
         {activeRoute === 'home' && (
-          <HomeView onNavigate={handleNavigate} liveData={liveData} feed={liveFeed} />
+          <HomeView onNavigate={handleNavigate} liveData={liveData} feed={combinedFeed} />
         )}
         {activeRoute === 'blog' && (
-          <BlogView onNavigate={handleNavigate} patchLabel={liveData.patchLabel} feed={liveFeed} />
+          <BlogView onNavigate={handleNavigate} patchLabel={liveData.patchLabel} feed={combinedFeed} />
         )}
         {activeRoute === 'guide' && <GuideView onNavigate={handleNavigate} />}
         {activeRoute === 'authors' && (
           <AuthorsView
             onNavigate={handleNavigate}
             patchLabel={liveData.patchLabel}
-            feed={liveFeed}
+            feed={combinedFeed}
           />
         )}
         {activeRoute === 'trust' && <TrustView />}

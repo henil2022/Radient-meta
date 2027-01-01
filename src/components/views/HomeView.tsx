@@ -251,13 +251,15 @@ export function HomeView({ onNavigate, liveData, feed }: HomeViewProps) {
                 <button
                   type="button"
                   onClick={feed.refreshAll}
-                  className="inline-flex cursor-pointer items-center gap-1 border border-[#2B3A4A] bg-[#1A2633] px-2 py-0.5 text-[11px] text-[#F5D061] transition-colors hover:border-[#F5D061]"
+                  disabled={feed.isSyncing}
+                  aria-busy={feed.isSyncing}
+                  className="inline-flex cursor-pointer items-center gap-1 border border-[#2B3A4A] bg-[#1A2633] px-2 py-0.5 text-[11px] text-[#F5D061] transition-colors hover:border-[#F5D061] disabled:cursor-wait disabled:opacity-75"
                 >
                   <RefreshCw
                     className={`h-3 w-3 ${feed.isSyncing ? 'animate-spin' : ''}`}
                     aria-hidden="true"
                   />
-                  Sync Now
+                  {feed.isSyncing ? 'Syncing…' : 'Sync Now'}
                 </button>
               </div>
             </div>

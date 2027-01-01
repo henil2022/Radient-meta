@@ -206,7 +206,11 @@ function formatIsoDate(value?: string): string {
 }
 
 function formatSyncTime(): string {
-  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
 }
 
 export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
@@ -239,6 +243,11 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
   const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
   const [metaLastFetchedAt, setMetaLastFetchedAt] = useState<string | null>(null);
   const [buildLastFetchedAt, setBuildLastFetchedAt] = useState<string | null>(null);
+
+  const [newsSyncing, setNewsSyncing] = useState(false);
+  const [buildSyncing, setBuildSyncing] = useState(false);
+  const [metaSyncing, setMetaSyncing] = useState(false);
+  const [statusSyncing, setStatusSyncing] = useState(false);
 
   const setRegion = useCallback((nextRegion: StatsRegion) => {
     setRegionState((prev) => {
@@ -274,13 +283,19 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         return;
       }
       inFlight = true;
+      if (active) {
+        setNewsSyncing(true);
+      }
 
       if (!isBackgroundRefresh) {
         setNewsLoading(true);
         setNewsError(null);
       }
       try {
-        const res = await fetch(`${ESPORTS_API_BASE}/v2/news`, { cache: 'no-store' });
+        const syncBust = Date.now();
+        const res = await fetch(`${ESPORTS_API_BASE}/v2/news?_sync=${syncBust}`, {
+          cache: 'no-store',
+        });
         if (!res.ok) {
           throw new Error(`News request failed (${res.status})`);
         }
@@ -358,8 +373,11 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         }
       } finally {
         inFlight = false;
-        if (active && !isBackgroundRefresh) {
-          setNewsLoading(false);
+        if (active) {
+          setNewsSyncing(false);
+          if (!isBackgroundRefresh) {
+            setNewsLoading(false);
+          }
         }
       }
     }
@@ -381,6 +399,9 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         return;
       }
       inFlight = true;
+      if (active) {
+        setBuildSyncing(true);
+      }
 
       if (!isBackgroundRefresh) {
         setBuildLoading(true);
@@ -388,11 +409,14 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
       }
 
       try {
+        const syncBust = Date.now();
         const [verRes, seasonRes, agentsRes, mapsRes] = await Promise.all([
-          fetch(`${VALORANT_API_BASE}/v1/version`, { cache: 'no-store' }),
-          fetch(`${VALORANT_API_BASE}/v1/seasons`, { cache: 'no-store' }),
-          fetch(`${VALORANT_API_BASE}/v1/agents?isPlayableCharacter=true`, { cache: 'no-store' }),
-          fetch(`${VALORANT_API_BASE}/v1/maps`, { cache: 'no-store' }),
+          fetch(`${VALORANT_API_BASE}/v1/version?_sync=${syncBust}`, { cache: 'no-store' }),
+          fetch(`${VALORANT_API_BASE}/v1/seasons?_sync=${syncBust}`, { cache: 'no-store' }),
+          fetch(`${VALORANT_API_BASE}/v1/agents?isPlayableCharacter=true&_sync=${syncBust}`, {
+            cache: 'no-store',
+          }),
+          fetch(`${VALORANT_API_BASE}/v1/maps?_sync=${syncBust}`, { cache: 'no-store' }),
         ]);
 
         if (!verRes.ok) {
@@ -463,8 +487,11 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         }
       } finally {
         inFlight = false;
-        if (active && !isBackgroundRefresh) {
-          setBuildLoading(false);
+        if (active) {
+          setBuildSyncing(false);
+          if (!isBackgroundRefresh) {
+            setBuildLoading(false);
+          }
         }
       }
     }
@@ -486,6 +513,10 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         return;
       }
       inFlight = true;
+      if (active) {
+        setMetaSyncing(true);
+        setStatusSyncing(true);
+      }
 
       if (!isBackgroundRefresh) {
         setMetaLoading(true);
@@ -494,9 +525,11 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         setServerStatusError(null);
       }
 
+      const syncBust = Date.now();
+
       const loadStatus = async () => {
         try {
-          const statusRes = await fetch(`${RIOT_STATUS_CDN_BASE}/${region}.json`, {
+          const statusRes = await fetch(`${RIOT_STATUS_CDN_BASE}/${region}.json?_sync=${syncBust}`, {
             cache: 'no-store',
           });
           if (!statusRes.ok) {
@@ -551,8 +584,11 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
             setServerStatusNotices([]);
           }
         } finally {
-          if (active && !isBackgroundRefresh) {
-            setServerStatusLoading(false);
+          if (active) {
+            setStatusSyncing(false);
+            if (!isBackgroundRefresh) {
+              setServerStatusLoading(false);
+            }
           }
         }
       };
@@ -561,8 +597,12 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
 
       try {
         const [statsRes, agentsRes] = await Promise.all([
-          fetch(`${ESPORTS_API_BASE}/v2/stats?region=${region}&timespan=30`, { cache: 'no-store' }),
-          fetch(`${VALORANT_API_BASE}/v1/agents?isPlayableCharacter=true`, { cache: 'no-store' }),
+          fetch(`${ESPORTS_API_BASE}/v2/stats?region=${region}&timespan=30&_sync=${syncBust}`, {
+            cache: 'no-store',
+          }),
+          fetch(`${VALORANT_API_BASE}/v1/agents?isPlayableCharacter=true&_sync=${syncBust}`, {
+            cache: 'no-store',
+          }),
         ]);
 
         if (!statsRes.ok) {
@@ -693,8 +733,11 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
         }
       } finally {
         inFlight = false;
-        if (active && !isBackgroundRefresh) {
-          setMetaLoading(false);
+        if (active) {
+          setMetaSyncing(false);
+          if (!isBackgroundRefresh) {
+            setMetaLoading(false);
+          }
         }
       }
     }
@@ -885,7 +928,16 @@ export function useLiveBlogFeed(patchLabel: string): LiveBlogFeedState {
     lastFetchedAt,
     metaLastFetchedAt,
     buildLastFetchedAt,
-    isSyncing: newsLoading || metaLoading || buildLoading || serverStatusLoading || !isRegionSynced,
+    isSyncing:
+      newsLoading ||
+      metaLoading ||
+      buildLoading ||
+      serverStatusLoading ||
+      newsSyncing ||
+      metaSyncing ||
+      buildSyncing ||
+      statusSyncing ||
+      !isRegionSynced,
     refreshAll,
   };
 }
